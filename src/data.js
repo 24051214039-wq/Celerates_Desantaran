@@ -37,21 +37,21 @@ const base = {
 }
 
 export const SEED_PRODUCTS = [
-  { ...base, id: 1, name: 'Keripik Singkong Renyah Gurih Bu Siti 250g', emoji: '🥔', color: '#fde68a', type: 'Organik', price: 15000, oldPrice: 18000, stock: 40, featured: true, tag: 'Best Seller Bu Siti', rating: 5.0, reviews: 84, sold: 320, variants: std(15000), image: U('photo-1621447504864-d8686e12698c'),
+  { ...base, id: 1, name: 'Keripik Singkong Renyah Gurih Bu Siti 250g', color: '#fde68a', type: 'Organik', price: 15000, oldPrice: 18000, stock: 40, featured: true, tag: 'Best Seller Bu Siti', rating: 5.0, reviews: 84, sold: 320, variants: std(15000), image: U('photo-1621447504864-d8686e12698c'),
     desc: 'Keripik singkong khas desa olahan Ibu Siti dibuat dari singkong mentega kualitas nomor satu hasil panen kebun desa sekitar Sidoarjo. Diiris tipis dengan ketebalan presisi, digoreng renyah dengan minyak kelapa jernih murni, serta dibumbui bawang putih asli dan garam laut alami. Teksturnya renyah empuk tidak keras di gigi.' },
-  { ...base, id: 2, name: 'Keripik Singkong Pedas Manis Balado Bu Siti 250g', emoji: '🌶️', color: '#fecaca', type: 'Organik', price: 16000, stock: 45, featured: true, tag: 'Favorit Pelanggan', rating: 4.9, reviews: 62, sold: 290, variants: std(16000), image: U('photo-1599490659213-e2b9527bd087'),
+  { ...base, id: 2, name: 'Keripik Singkong Pedas Manis Balado Bu Siti 250g', color: '#fecaca', type: 'Organik', price: 16000, stock: 45, featured: true, tag: 'Favorit Pelanggan', rating: 4.9, reviews: 62, sold: 290, variants: std(16000), image: U('photo-1599490659213-e2b9527bd087'),
     desc: 'Balutan bumbu cabai dan gula merah karamel pedas manis yang meresap sempurna pada irisan singkong renyah.' },
-  { ...base, id: 3, name: 'Rengginang Ketan Gurih Terasi Bu Siti 300g', emoji: '🍘', color: '#fed7aa', type: 'Handmade', price: 20000, stock: 35, unit: 'toples', featured: true, tag: 'Resep 5 Tahun', rating: 4.8, reviews: 45, sold: 245, variants: std(20000), image: U('photo-1604908176997-125f25cc6f3d'),
+  { ...base, id: 3, name: 'Rengginang Ketan Gurih Terasi Bu Siti 300g', color: '#fed7aa', type: 'Handmade', price: 20000, stock: 35, unit: 'toples', featured: true, tag: 'Resep 5 Tahun', rating: 4.8, reviews: 45, sold: 245, variants: std(20000), image: U('photo-1604908176997-125f25cc6f3d'),
     desc: 'Rengginang beras ketan asli yang dicetak manual dan dijemur alami dengan aroma terasi udang khas Sidoarjo.' },
-  { ...base, id: 4, name: 'Keripik Tempe Renyah Daun Jeruk Bu Siti 200g', emoji: '🍃', color: '#bbf7d0', type: 'Organik', price: 18000, stock: 40, featured: true, tag: 'Aroma Daun Jeruk', rating: 4.9, reviews: 38, sold: 210, variants: std(18000), image: U('photo-1513456852971-30c0b8199d4d'),
+  { ...base, id: 4, name: 'Keripik Tempe Renyah Daun Jeruk Bu Siti 200g', color: '#bbf7d0', type: 'Organik', price: 18000, stock: 40, featured: true, tag: 'Aroma Daun Jeruk', rating: 4.9, reviews: 38, sold: 210, variants: std(18000), image: U('photo-1513456852971-30c0b8199d4d'),
     desc: 'Irisan tempe kedelai lokal tipis dan renyah dengan taburan irisan daun jeruk purut wangi.' },
-  { ...base, id: 5, name: 'Rempeyek Kacang Gurih Renyah Bu Siti 250g', emoji: '🥜', color: '#fde68a', type: 'Handmade', price: 18000, stock: 35, tag: 'Gurih Rempah', rating: 4.9, reviews: 31, sold: 195, variants: std(18000), image: U('photo-1565299624946-b28f40a0ae38'),
+  { ...base, id: 5, name: 'Rempeyek Kacang Gurih Renyah Bu Siti 250g', color: '#fde68a', type: 'Handmade', price: 18000, stock: 35, tag: 'Gurih Rempah', rating: 4.9, reviews: 31, sold: 195, variants: std(18000), image: U('photo-1565299624946-b28f40a0ae38'),
     desc: 'Rempeyek tepung beras renyah bertabur kacang tanah pilihan dan bumbu kencur khas rumahan.' },
-  { ...base, id: 6, name: 'Kembang Goyang Wijen Renyah Bu Siti 250g', emoji: '🌼', color: '#fcd9a8', type: 'Handmade', price: 17000, stock: 30, unit: 'toples', tag: 'Camilan Tradisional', rating: 4.8, reviews: 25, sold: 175, variants: std(17000), image: U('photo-1558961363-fa8fdf82db35'),
+  { ...base, id: 6, name: 'Kembang Goyang Wijen Renyah Bu Siti 250g', color: '#fcd9a8', type: 'Handmade', price: 17000, stock: 30, unit: 'toples', tag: 'Camilan Tradisional', rating: 4.8, reviews: 25, sold: 175, variants: std(17000), image: U('photo-1558961363-fa8fdf82db35'),
     desc: 'Kue tradisional kembang goyang manis gurih dengan taburan biji wijen sangrai.' },
-  { ...base, id: 7, name: 'Tas Anyaman Pandan Tangan Khas Sidoarjo', emoji: '👜', color: '#e7d3b0', type: 'Handmade', category: CATEGORIES[1], price: 75000, stock: 18, unit: 'buah', featured: true, tag: 'Kriya Unggulan', pirt: '', rating: 5.0, reviews: 31, sold: 140, variants: [{ label: 'Standar', note: 'Ukuran sedang', price: 75000 }], image: U('photo-1590874103328-eac38a683ce7'),
+  { ...base, id: 7, name: 'Tas Anyaman Pandan Tangan Khas Sidoarjo', color: '#e7d3b0', type: 'Handmade', category: CATEGORIES[1], price: 75000, stock: 18, unit: 'buah', featured: true, tag: 'Kriya Unggulan', pirt: '', rating: 5.0, reviews: 31, sold: 140, variants: [{ label: 'Standar', note: 'Ukuran sedang', price: 75000 }], image: U('photo-1590874103328-eac38a683ce7'),
     desc: 'Tas anyaman daun pandan kering buatan tangan pengrajin perempuan Desa Kebonagung, kuat dan ramah lingkungan.' },
-  { ...base, id: 8, name: 'Keripik Pisang Madu Manis Gurih Bu Siti 250g', emoji: '🍌', color: '#fef08a', type: 'Organik', price: 17000, stock: 40, tag: 'Madu Alami', rating: 4.8, reviews: 20, sold: 160, variants: std(17000), image: U('photo-1528750997573-59b89d56f4f7'),
+  { ...base, id: 8, name: 'Keripik Pisang Madu Manis Gurih Bu Siti 250g', color: '#fef08a', type: 'Organik', price: 17000, stock: 40, tag: 'Madu Alami', rating: 4.8, reviews: 20, sold: 160, variants: std(17000), image: U('photo-1528750997573-59b89d56f4f7'),
     desc: 'Pisang kepok matang pohon yang diolah renyah dengan lapisan madu hutan alami.' },
 ]
 

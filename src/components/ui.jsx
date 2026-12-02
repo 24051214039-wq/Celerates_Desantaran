@@ -17,7 +17,7 @@ export function ProductImage({ p, className = 'pimg', children }) {
   const src = p.image && !bad ? p.image : null
   return (
     <div className={className} style={{ background: p.color || '#e2e8f0' }}>
-      {!src && <span>{p.emoji || '🛍️'}</span>}
+      {!src && <span className="image-empty">Foto produk</span>}
       {src && <img src={src} alt={p.name} onError={() => setBad(true)} />}
       {children}
     </div>
@@ -25,7 +25,7 @@ export function ProductImage({ p, className = 'pimg', children }) {
 }
 
 export function Stars({ v }) {
-  return <span><span className="star">★</span> <b>{Number(v).toFixed(1)}</b></span>
+  return <span><b>{Number(v).toFixed(1)}</b></span>
 }
 
 export function ProductCard({ p, onAdd }) {
@@ -45,7 +45,7 @@ export function ProductCard({ p, onAdd }) {
   return (
     <div className="card pcard" style={{ cursor: 'pointer' }} onClick={() => nav('/produk/' + p.id)}>
       <ProductImage p={p}>
-        <span className="loc">📍 Desa Kebonagung, Sidoarjo</span>
+        <span className="loc">Desa Kebonagung, Sidoarjo</span>
       </ProductImage>
       <div className="pbody">
         <span className="st">{p.store}</span>
@@ -53,8 +53,8 @@ export function ProductCard({ p, onAdd }) {
         <span style={{ fontSize: 12 }} className="mu"><Stars v={p.rating} /> ({p.reviews} ulasan)</span>
         <div className="pfoot" onClick={(e) => e.stopPropagation()}>
           <b>{rupiah(p.price)}</b>
-          <button className="sq" onClick={share} title="Bagikan">🔗</button>
-          <button className="btn lt sm" onClick={add} disabled={p.stock < 1}>🛒 Keranjang</button>
+          <button className="btn ol sm" onClick={share} title="Salin tautan">Salin</button>
+          <button className="btn lt sm" onClick={add} disabled={p.stock < 1}>Keranjang</button>
         </div>
       </div>
     </div>
@@ -87,10 +87,10 @@ export function Navbar() {
           ))}
         </nav>
         <form className="search" onSubmit={(e) => { e.preventDefault(); nav('/katalog?q=' + encodeURIComponent(q)) }}>
-          🔍 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari keripik, anyaman, hasil tani UMKM..." />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari keripik, anyaman, hasil tani UMKM..." />
         </form>
         <Link to="/lacak-pesanan" className="iconbtn" title="Keranjang">
-          🛍️{cartCount > 0 && <span className="badge-n">{cartCount}</span>}
+          Keranjang{cartCount > 0 && <span className="badge-n">{cartCount}</span>}
         </Link>
         {user ? (
           <div style={{ position: 'relative' }}>
@@ -100,7 +100,7 @@ export function Navbar() {
                 <b style={{ fontSize: 12 }}>{user.name}</b>
                 <small>{user.role === 'seller' ? 'Penjual' : 'Pembeli'}</small>
               </span>
-              ▾
+              
             </button>
             {menu && (
               <div className="card" style={{ position: 'absolute', right: 0, top: 48, width: 190, padding: 8, zIndex: 60 }} onClick={() => setMenu(false)}>
@@ -114,7 +114,7 @@ export function Navbar() {
           <>
             <Link to="/masuk" style={{ fontWeight: 500 }}>Masuk</Link>
             <Link to="/daftar" className="btn pri">Daftar</Link>
-            <Link to="/daftar?role=seller" className="btn am">🏬 Buka Toko</Link>
+            <Link to="/daftar?role=seller" className="btn am">Buka Toko</Link>
           </>
         )}
       </div>

@@ -7,7 +7,7 @@ import { ProductImage, Toast, useToast } from '../components/ui.jsx'
 const NEXT = { Diterima: ['Dikemas', 'Tandai dikemas'], Dikemas: ['Dikirim', 'Tandai dikirim'], Dikirim: ['Selesai', 'Tandai selesai'] }
 const statusPill = { Diterima: 's', Dikemas: 'b', Dikirim: 'y', Selesai: 'g' }
 
-const EMPTY = { name: '', category: CATEGORIES[0], type: 'Handmade', unit: 'pack', price: '', oldPrice: '', stock: '', desc: '', pirt: '', featured: false, tag: '', image: '', emoji: '🛍️', color: '#e2e8f0' }
+const EMPTY = { name: '', category: CATEGORIES[0], type: 'Handmade', unit: 'pack', price: '', oldPrice: '', stock: '', desc: '', pirt: '', featured: false, tag: '', image: '', color: '#e2e8f0' }
 
 function ProductForm({ initial, onSave, onClose }) {
   const [f, setF] = useState(initial || EMPTY)
@@ -74,7 +74,7 @@ function ProductForm({ initial, onSave, onClose }) {
               <input className="inp" placeholder="250 gram" value={v.label} onChange={(e) => setVar(i, 'label', e.target.value)} />
               <input className="inp" placeholder="Catatan" value={v.note} onChange={(e) => setVar(i, 'note', e.target.value)} />
               <input className="inp" type="number" placeholder="Harga" value={v.price} onChange={(e) => setVar(i, 'price', e.target.value)} />
-              <button type="button" style={{ color: '#dc2626' }} onClick={() => setVars(vars.filter((_, j) => j !== i))}>✕</button>
+              <button type="button" className="btn dg sm" onClick={() => setVars(vars.filter((_, j) => j !== i))}>Hapus</button>
             </div>
           ))}
         </div>
@@ -113,32 +113,32 @@ export default function Admin() {
       courierName = n
     }
     updateOrder(o.id, { status: next, courierName })
-    show(`Pesanan #${o.id} → ${next}`)
+    show(`Pesanan #${o.id} diperbarui: ${next}`)
   }
 
   return (
     <div className="wrap page" style={{ paddingTop: 24 }}>
       <div className="card sellerhead">
-        <div className="ph">🏪</div>
+        <div className="ph">C&amp;S</div>
         <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><h3 style={{ fontSize: 20 }}>{user.name}</h3><span className="pill y">✔ Penjual Terverifikasi</span></div>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><h3 style={{ fontSize: 20 }}>{user.name}</h3><span className="pill y">Penjual Terverifikasi</span></div>
           <div style={{ marginTop: 2 }}><b className="gtxt">{STORE.name}</b> <span className="mu">• {STORE.village}</span></div>
           <div className="mu" style={{ fontSize: 12 }}>{STORE.tagline}</div>
         </div>
-        <Link to="/profil-umkm" className="btn ol sm">👁 Lihat Toko Publik</Link>
+        <Link to="/profil-umkm" className="btn ol sm">Lihat Toko Publik</Link>
         <button className="btn dg sm" onClick={() => { logout(); nav('/masuk') }}>Ganti Akun</button>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 32 }}>
         <div><h1 style={{ fontSize: 36 }}>Dasbor Toko Penjual</h1><p className="mu">Kelola produk olahan pangan, kerajinan tangan, dan pantau pesanan pelanggan.</p></div>
-        <button className="btn dk" onClick={() => setModal('new')}>＋ Tambah Produk</button>
+        <button className="btn dk" onClick={() => setModal('new')}>Tambah Produk</button>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '20px 0', flexWrap: 'wrap', gap: 10 }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <span className="pill" style={{ background: 'var(--gd)', color: '#fff', padding: '6px 14px' }}>🏛️ {STORE.name} (Sidoarjo)</span>
-          <span className="pill s" style={{ padding: '6px 14px' }}>📍 Desa Kebonagung, Sidoarjo, Jawa Timur</span>
-          <Link to="/profil-umkm" className="pill y" style={{ padding: '6px 14px' }}>🗺️ Peta Digital Toko</Link>
+          <span className="pill" style={{ background: 'var(--gd)', color: '#fff', padding: '6px 14px' }}>{STORE.name} (Sidoarjo)</span>
+          <span className="pill s" style={{ padding: '6px 14px' }}>Desa Kebonagung, Sidoarjo, Jawa Timur</span>
+          <Link to="/profil-umkm" className="pill y" style={{ padding: '6px 14px' }}>Peta Digital Toko</Link>
         </div>
         <div className="seg">
           <button className={tab === 'katalog' ? 'on' : ''} onClick={() => setTab('katalog')}>Katalog Produk</button>
@@ -147,10 +147,10 @@ export default function Admin() {
       </div>
 
       <div className="kpis">
-        <div className="card kpi"><i>📦</i><div><b>{products.length}</b><span className="mu">Total Produk Aktif</span></div></div>
-        <div className="card kpi"><i style={{ background: '#dcfce7' }}>⚠️</i><div><b>{low}</b><span className="mu">Stok Menipis (≤5)</span></div></div>
-        <div className="card kpi"><i style={{ background: '#e0e7ff' }}>⭐</i><div><b>{feat}</b><span className="mu">Produk Unggulan</span></div></div>
-        <div className="card kpi"><i style={{ background: '#d1fae5' }}>🧾</i><div><b>{orders.length}</b><span className="mu">Pesanan Masuk</span></div></div>
+        <div className="card kpi"><div><b>{products.length}</b><span className="mu">Total Produk Aktif</span></div></div>
+        <div className="card kpi"><div><b>{low}</b><span className="mu">Stok Menipis (≤5)</span></div></div>
+        <div className="card kpi"><div><b>{feat}</b><span className="mu">Produk Unggulan</span></div></div>
+        <div className="card kpi"><div><b>{orders.length}</b><span className="mu">Pesanan Masuk</span></div></div>
       </div>
 
       {tab === 'katalog' && (
@@ -167,7 +167,7 @@ export default function Admin() {
                       <div>
                         <b style={{ fontSize: 13 }}>{p.name}</b>
                         <div style={{ display: 'flex', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
-                          {p.featured && <span className="pill y" style={{ fontSize: 10, padding: '1px 8px' }}>★ Unggulan</span>}
+                          {p.featured && <span className="pill y" style={{ fontSize: 10, padding: '1px 8px' }}>Unggulan</span>}
                           {p.tag && <span className="pill b" style={{ fontSize: 10, padding: '1px 8px' }}>{p.tag}</span>}
                           <span className="pill s" style={{ fontSize: 10, padding: '1px 8px' }}>{p.type}</span>
                         </div>
@@ -179,8 +179,8 @@ export default function Admin() {
                   <td><b>{rupiah(p.price)}</b></td>
                   <td><b style={p.stock <= 5 ? { color: '#dc2626' } : null}>{p.stock}</b> <span className="mu">{p.unit}</span></td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <button title="Edit" className="sq" style={{ display: 'inline-grid', marginRight: 6 }} onClick={() => setModal(p)}>✏️</button>
-                    <button title="Hapus" className="sq" style={{ display: 'inline-grid' }} onClick={() => del(p)}>🗑️</button>
+                    <button title="Edit" className="btn ol sm" style={{ marginRight: 6 }} onClick={() => setModal(p)}>Edit</button>
+                    <button title="Hapus" className="btn dg sm" onClick={() => del(p)}>Hapus</button>
                   </td>
                 </tr>
               ))}
@@ -202,8 +202,8 @@ export default function Admin() {
                   <td><b>{rupiah(o.total)}</b></td>
                   <td><span className={'pill ' + statusPill[o.status]}>{o.status}</span></td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    {NEXT[o.status] ? <button className="btn dk sm" onClick={() => advance(o)}>→ {NEXT[o.status][1]}</button> : <span className="mu" style={{ fontSize: 12 }}>Pesanan Selesai</span>}
-                    <button title="Hapus pesanan" className="sq" style={{ display: 'inline-grid', marginLeft: 8 }} onClick={() => confirm(`Hapus pesanan #${o.id}?`) && deleteOrder(o.id)}>🗑️</button>
+                    {NEXT[o.status] ? <button className="btn dk sm" onClick={() => advance(o)}>{NEXT[o.status][1]}</button> : <span className="mu" style={{ fontSize: 12 }}>Pesanan Selesai</span>}
+                    <button title="Hapus pesanan" className="btn dg sm" style={{ marginLeft: 8 }} onClick={() => confirm(`Hapus pesanan #${o.id}?`) && deleteOrder(o.id)}>Hapus</button>
                   </td>
                 </tr>
               ))}

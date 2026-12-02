@@ -55,25 +55,25 @@ export default function ProductDetail() {
       <div className="card detail">
         <div>
           <ProductImage p={p} className="dimg">
-            <div className="tags"><span className="tag-d">📍 Sidoarjo, Jawa Timur</span>{p.tag && <span className="tag-a">{p.tag}</span>}</div>
+            <div className="tags"><span className="tag-d">Sidoarjo, Jawa Timur</span>{p.tag && <span className="tag-a">{p.tag}</span>}</div>
           </ProductImage>
           <div className="guar">
-            <div>✋<b style={{ display: 'block' }}>Buatan Tangan</b><small>Perajin Lokal</small></div>
-            <div>🏛️<b style={{ display: 'block' }}>Binaan UMKM</b><small>Mitra Resmi Desa</small></div>
-            <div>🛡️<b style={{ display: 'block' }}>Izin P-IRT</b><small>Pangan Teruji</small></div>
+            <div><b style={{ display: 'block' }}>Buatan Tangan</b><small>Perajin Lokal</small></div>
+            <div><b style={{ display: 'block' }}>Binaan UMKM</b><small>Mitra Resmi Desa</small></div>
+            <div><b style={{ display: 'block' }}>Izin P-IRT</b><small>Pangan Teruji</small></div>
           </div>
         </div>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 12, borderBottom: '1px solid #f1f5f9' }}>
             <span className="avatar" style={{ background: 'var(--gm)', color: '#fff', fontSize: 12 }}>CB</span>
-            <b>{STORE.name}</b><span className="gtxt">✔</span>
-            <span className="mu" style={{ marginLeft: 'auto', fontSize: 12 }}>Desa Kebonagung, Sidoarjo <Link to="/profil-umkm" className="gtxt" style={{ fontWeight: 700 }}>Profil →</Link></span>
+            <b>{STORE.name}</b>
+            <span className="mu" style={{ marginLeft: 'auto', fontSize: 12 }}>Desa Kebonagung, Sidoarjo <Link to="/profil-umkm" className="gtxt" style={{ fontWeight: 700 }}>Lihat profil</Link></span>
           </div>
           <h1 style={{ fontSize: 32, margin: '14px 0 4px' }}>{p.name}</h1>
           <p className="mu">{p.desc.split('.')[0]}.</p>
           <div style={{ display: 'flex', gap: 16, margin: '12px 0', fontSize: 13, flexWrap: 'wrap' }}>
-            <span><span className="star">★</span> <b style={{ color: 'var(--am)' }}>{p.rating.toFixed(1)}</b> <span className="mu">({p.reviews + revs.length - 0} Ulasan)</span></span>
-            <span>{p.sold} Terjual</span><span className="gtxt">✓ Jaminan 100% Asli</span>
+            <span>Rating <b style={{ color: 'var(--am)' }}>{p.rating.toFixed(1)}</b> <span className="mu">({p.reviews + revs.length - 0} Ulasan)</span></span>
+            <span>{p.sold} Terjual</span><span className="gtxt">Jaminan 100% Asli</span>
           </div>
           <div className="price-box">
             <div>
@@ -98,9 +98,9 @@ export default function ProductDetail() {
             <span className="mu">Subtotal: <b style={{ color: 'var(--tx)', fontSize: 18 }}>{rupiah(v.price * qty)}</b></span>
           </div>
           <div className="actions">
-            <button className="btn pri" disabled={p.stock < 1} onClick={() => { addToCart(p, v, qty); show('Ditambahkan ke keranjang') }}>🛒 Tambah ke Keranjang</button>
-            <a className="btn lt" target="_blank" rel="noreferrer" href={`https://wa.me/${STORE.wa}?text=${waText}`}>🟢 Pesan via WhatsApp</a>
-            <button className="sq" style={{ width: 44, height: 44 }} onClick={() => show('Disimpan ke favorit')}>♡</button>
+            <button className="btn pri" disabled={p.stock < 1} onClick={() => { addToCart(p, v, qty); show('Ditambahkan ke keranjang') }}>Tambah ke Keranjang</button>
+            <a className="btn lt" target="_blank" rel="noreferrer" href={`https://wa.me/${STORE.wa}?text=${waText}`}>Pesan via WhatsApp</a>
+            <button className="btn ol sm" onClick={() => show('Disimpan ke favorit')}>Simpan</button>
           </div>
           <div className="share">
             <b>Bagikan Informasi Produk:</b>
@@ -111,7 +111,7 @@ export default function ProductDetail() {
             <button className="sh" style={{ background: '#e2e8f0', color: '#334155' }} onClick={() => { navigator.clipboard?.writeText(url); show('Tautan disalin') }}>Salin Tautan</button>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginTop: 10 }} className="mu">
-            <span>📦 Dikirim dari Sidoarjo via <b>JNE / Pos Kilat Khusus</b></span><span className="gtxt">✔ Garansi Pecah Ganti Baru</span>
+            <span>Dikirim dari Sidoarjo via <b>JNE / Pos Kilat Khusus</b></span><span className="gtxt">Garansi Pecah Ganti Baru</span>
           </div>
         </div>
       </div>
@@ -145,7 +145,7 @@ export default function ProductDetail() {
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, borderTop: '1px solid #f1f5f9', paddingTop: 10 }}><span className="mu">Desa Kebonagung, Sidoarjo</span><b className="gtxt">Mitra Binaan</b></div>
             </div>
             <div className="jamin">
-              <b>✔ Jaminan Mutu Desa</b>
+              <b>Jaminan Mutu Desa</b>
               <p style={{ fontSize: 12, opacity: .85, marginTop: 8 }}>Garansi 100% ganti baru jika keripik melempem atau remuk saat pengiriman. Dikemas dengan bubble wrap tebal dan kardus tebal food grade.</p>
             </div>
           </div>
@@ -172,18 +172,18 @@ export default function ProductDetail() {
             <h3 style={{ fontSize: 22 }}>Lokasi Sentra UMKM Desa Kebonagung, Sidoarjo</h3>
             <p className="mu" style={{ margin: '4px 0 16px', fontSize: 12 }}>Produk ini diproduksi dan dikirim langsung dari rumah produksi mitra UMKM di Desa Kebonagung, Sukodono, Sidoarjo, Jawa Timur.</p>
             <MapEmbed height={380} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginTop: 12 }}><span>📍 Titik Koordinat: <b style={{ fontFamily: 'monospace' }}>{STORE.lat}, {STORE.lng}</b></span><span className="mu">🚚 Mendukung Kurir Antar Desa & Ekspedisi Reguler</span></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginTop: 12 }}><span>Titik Koordinat: <b style={{ fontFamily: 'monospace' }}>{STORE.lat}, {STORE.lng}</b></span><span className="mu">Mendukung Kurir Antar Desa & Ekspedisi Reguler</span></div>
           </div>
           <div>
             <div className="card side">
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}><span className="avatar" style={{ background: 'var(--gd)', color: '#fff', borderRadius: 12, width: 48, height: 48 }}>C&</span><div><b>{STORE.name}</b><div className="gtxt" style={{ fontSize: 12 }}>✔ Mitra Resmi Desa</div></div></div>
+              <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}><span className="avatar" style={{ background: 'var(--gd)', color: '#fff', borderRadius: 12, width: 48, height: 48 }}>C&amp;S</span><div><b>{STORE.name}</b><div className="gtxt" style={{ fontSize: 12 }}>Mitra Resmi Desa</div></div></div>
               <div className="kv" style={{ marginTop: 10 }}><b>Alamat Produksi:</b><span className="mu">{STORE.address}</span></div>
               <div className="kv"><b>Jam Operasional:</b><span className="mu">{STORE.hours}</span></div>
               <div className="kv"><b>Wilayah Geografis:</b><span className="mu">Desa Kebonagung, Kec. Sukodono, Kab. Sidoarjo, Jawa Timur</span></div>
-              <a className="btn dk block" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${STORE.lat},${STORE.lng}`}>🗺️ Petunjuk Arah Google Maps</a>
+              <a className="btn dk block" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${STORE.lat},${STORE.lng}`}>Petunjuk Arah Google Maps</a>
               <Link className="btn ol block" to="/profil-umkm">Kunjungi Profil Toko UMKM</Link>
             </div>
-            <div className="card" style={{ marginTop: 16, padding: 16, background: '#eef2ff', fontSize: 12 }} >🛡️ Titik lokasi terverifikasi oleh pengurus BUMDes Desa Kebonagung guna memastikan legalitas dan keaslian produk UMKM.</div>
+            <div className="card" style={{ marginTop: 16, padding: 16, background: '#eef2ff', fontSize: 12 }} >Titik lokasi terverifikasi oleh pengurus BUMDes Desa Kebonagung guna memastikan legalitas dan keaslian produk UMKM.</div>
           </div>
         </div>
       )}
@@ -196,7 +196,7 @@ export default function ProductDetail() {
             {revs.map((r) => (
               <div key={r.id} style={{ padding: '14px 0', borderBottom: '1px solid #f1f5f9' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{r.name}</b><span className="mu" style={{ fontSize: 12 }}>{r.date}{user?.role === 'seller' && <button className="gtxt" style={{ marginLeft: 10, color: '#dc2626' }} onClick={() => deleteReview(r.id)}>hapus</button>}</span></div>
-                <div className="star">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</div>
+                <div className="mu">Rating {r.rating}/5</div>
                 <p className="mu" style={{ marginTop: 4 }}>{r.text}</p>
               </div>
             ))}
@@ -205,7 +205,7 @@ export default function ProductDetail() {
             <h4 style={{ marginBottom: 14 }}>Tulis ulasan</h4>
             <div className="field"><label>Nama</label><input className="inp" value={rv.name} onChange={(e) => setRv({ ...rv, name: e.target.value })} /></div>
             <div className="field"><label>Rating</label>
-              <div>{[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className="star" style={{ fontSize: 24 }} onClick={() => setRv({ ...rv, rating: n })}>{n <= rv.rating ? '★' : '☆'}</button>)}</div></div>
+              <div className="rating-options">{[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={rv.rating === n ? 'on' : ''} onClick={() => setRv({ ...rv, rating: n })}>{n}</button>)}</div></div>
             <div className="field"><label>Ulasan</label><textarea className="inp" value={rv.text} onChange={(e) => setRv({ ...rv, text: e.target.value })} /></div>
             <button className="btn dk block">Kirim Ulasan</button>
           </form>
@@ -214,8 +214,8 @@ export default function ProductDetail() {
 
       <section className="sec">
         <div className="sec-h">
-          <div><div className="eyebrow">🗃️ Etalase Kolektif Desa Kebonagung</div><h2>Produk Pilihan Lain dari {STORE.name}</h2></div>
-          <Link to="/katalog" className="gtxt" style={{ fontWeight: 600 }}>Lihat Semua Produk Desa →</Link>
+          <div><div className="eyebrow">Etalase Kolektif Desa Kebonagung</div><h2>Produk Pilihan Lain dari {STORE.name}</h2></div>
+          <Link to="/katalog" className="gtxt" style={{ fontWeight: 600 }}>Lihat Semua Produk Desa</Link>
         </div>
         <div className="grid4">{others.map((x) => <ProductCard key={x.id} p={x} onAdd={(_, m) => show(m || 'Ditambahkan ke keranjang')} />)}</div>
       </section>

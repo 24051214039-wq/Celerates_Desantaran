@@ -48,15 +48,15 @@ export default function Orders() {
 
       {done && (
         <div className="ok" style={{ fontSize: 15, padding: 16 }}>
-          ✅ Pesanan berhasil dibuat! Nomor resi Anda: <b>#{done.id}</b> — simpan untuk melacak pesanan. Total {rupiah(done.total)} ({done.payment}).
+          Pesanan berhasil dibuat. Nomor resi Anda: <b>#{done.id}</b> — simpan untuk melacak pesanan. Total {rupiah(done.total)} ({done.payment}).
         </div>
       )}
 
       <div className="mapbox" style={{ gridTemplateColumns: '1.3fr 1fr', alignItems: 'start' }}>
         <div className="card" style={{ padding: 24 }}>
-          <h3 style={{ marginBottom: 14 }}>🛍️ Keranjang Belanja</h3>
+          <h3 style={{ marginBottom: 14 }}>Keranjang Belanja</h3>
           {cart.length === 0 ? (
-            <p className="mu">Keranjang masih kosong. <Link className="gtxt" to="/katalog">Belanja di katalog →</Link></p>
+            <p className="mu">Keranjang masih kosong. <Link className="gtxt" to="/katalog">Belanja di katalog</Link></p>
           ) : (
             <table>
               <tbody>
@@ -65,7 +65,7 @@ export default function Orders() {
                     <td style={{ padding: '10px 0' }}><b>{c.name}</b><div className="mu" style={{ fontSize: 12 }}>Varian {c.variant} · {rupiah(c.price)}</div></td>
                     <td style={{ padding: '10px 8px' }}><span className="qty"><button onClick={() => setCartQty(i, c.qty - 1)}>-</button><span>{c.qty}</span><button onClick={() => setCartQty(i, c.qty + 1)}>+</button></span></td>
                     <td style={{ padding: '10px 8px' }}><b>{rupiah(c.price * c.qty)}</b></td>
-                    <td style={{ padding: '10px 0' }}><button onClick={() => removeCart(i)} style={{ color: '#dc2626' }}>✕</button></td>
+                    <td style={{ padding: '10px 0' }}><button className="btn dg sm" onClick={() => removeCart(i)}>Hapus</button></td>
                   </tr>
                 ))}
               </tbody>
@@ -73,7 +73,7 @@ export default function Orders() {
           )}
 
           <form onSubmit={submit} style={{ marginTop: 24, opacity: cart.length ? 1 : .5, pointerEvents: cart.length ? 'auto' : 'none' }}>
-            <h3 style={{ marginBottom: 14 }}>📍 Data Pengiriman</h3>
+            <h3 style={{ marginBottom: 14 }}>Data Pengiriman</h3>
             <div className="row2">
               <div className="field"><label>Nama Penerima *</label><input className="inp" value={form.name} onChange={set('name')} />{errors.name && <span style={{ color: '#dc2626', fontSize: 12 }}>{errors.name}</span>}</div>
               <div className="field"><label>Nomor WhatsApp *</label><input className="inp" placeholder="08123456789" value={form.phone} onChange={set('phone')} />{errors.phone && <span style={{ color: '#dc2626', fontSize: 12 }}>{errors.phone}</span>}</div>
@@ -94,7 +94,7 @@ export default function Orders() {
         </div>
 
         <div className="card" style={{ padding: 24 }}>
-          <h3 style={{ marginBottom: 14 }}>🔎 Lacak Pesanan</h3>
+          <h3 style={{ marginBottom: 14 }}>Lacak Pesanan</h3>
           <form onSubmit={track} style={{ display: 'flex', gap: 8 }}>
             <input className="inp" placeholder="Masukkan resi, mis. PSD-18867" value={code} onChange={(e) => setCode(e.target.value)} />
             <button className="btn dk">Cari</button>
