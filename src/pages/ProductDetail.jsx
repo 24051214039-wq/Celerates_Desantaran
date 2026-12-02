@@ -34,12 +34,16 @@ export default function ProductDetail() {
     const m = { wa: `https://wa.me/?text=${t}%20${u}`, fb: `https://www.facebook.com/sharer/sharer.php?u=${u}`, x: `https://twitter.com/intent/tweet?text=${t}&url=${u}`, tg: `https://t.me/share/url?url=${u}&text=${t}` }
     window.open(m[net], '_blank')
   }
-  const submitReview = (e) => {
+  const submitReview = async (e) => {
     e.preventDefault()
     if (!rv.name.trim() || !rv.text.trim()) return show('Nama dan ulasan wajib diisi')
-    addReview(p.id, rv)
-    setRv({ name: rv.name, rating: 5, text: '' })
-    show('Ulasan terkirim, terima kasih!')
+    try {
+      await addReview(p.id, rv)
+      setRv({ name: rv.name, rating: 5, text: '' })
+      show('Ulasan terkirim, terima kasih!')
+    } catch (error) {
+      show(error.message)
+    }
   }
 
   const spec = [
@@ -195,7 +199,7 @@ export default function ProductDetail() {
             {revs.length === 0 && <p className="mu">Belum ada ulasan untuk produk ini.</p>}
             {revs.map((r) => (
               <div key={r.id} style={{ padding: '14px 0', borderBottom: '1px solid #f1f5f9' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{r.name}</b><span className="mu" style={{ fontSize: 12 }}>{r.date}{user?.role === 'seller' && <button className="gtxt" style={{ marginLeft: 10, color: '#dc2626' }} onClick={() => deleteReview(r.id)}>hapus</button>}</span></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{r.name}</b><span className="mu" style={{ fontSize: 12 }}>{r.date}{user?.role === 'seller' && <button className="gtxt" style={{ marginLeft: 10, color: '#dc2626' }} onClick={async () => { try { await deleteReview(r.id) } catch (error) { show(error.message) } }}>hapus</button>}</span></div>
                 <div className="mu">Rating {r.rating}/5</div>
                 <p className="mu" style={{ marginTop: 4 }}>{r.text}</p>
               </div>

@@ -7,31 +7,48 @@ import Catalog from './pages/Catalog.jsx'
 import ProductDetail from './pages/ProductDetail.jsx'
 import Profile from './pages/Profile.jsx'
 import Orders from './pages/Orders.jsx'
+import Cart from './pages/Cart.jsx'
+import Checkout from './pages/Checkout.jsx'
 import { Login, Register } from './pages/Auth.jsx'
 import Admin from './pages/Admin.jsx'
 import About from './pages/About.jsx'
+import AccountProfile from './pages/AccountProfile.jsx'
 
 function SellerOnly({ children }) {
-  const { user } = useStore()
+  const { user, loading } = useStore()
+  if (loading) return <div className="wrap page mu">Memuat sesi penjual…</div>
   if (!user || user.role !== 'seller') return <Navigate to="/masuk?role=seller" replace />
+  return children
+}
+
+function SignedInOnly({ children }) {
+  const { user, loading } = useStore()
+  if (loading) return <div className="wrap page mu">Memuat profil…</div>
+  if (!user) return <Navigate to="/masuk" replace />
   return children
 }
 
 export default function App() {
   const { pathname } = useLocation()
+  const { error, loading } = useStore()
   React.useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return (
     <>
       <Navbar />
+      {error && <div className="wrap err" role="alert">Backend belum dapat dimuat: {error}</div>}
+      {loading && <div className="wrap mu" role="status">Menghubungkan ke server…</div>}
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/katalog" element={<Catalog />} />
         <Route path="/produk/:id" element={<ProductDetail />} />
         <Route path="/profil-umkm" element={<Profile />} />
+        <Route path="/keranjang" element={<Cart />} />
+        <Route path="/checkout" element={<Checkout />} />
         <Route path="/lacak-pesanan" element={<Orders />} />
         <Route path="/tentang" element={<About />} />
         <Route path="/masuk" element={<Login />} />
         <Route path="/daftar" element={<Register />} />
+        <Route path="/akun" element={<SignedInOnly><AccountProfile /></SignedInOnly>} />
         <Route path="/admin" element={<SellerOnly><Admin /></SellerOnly>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

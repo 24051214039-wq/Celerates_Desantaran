@@ -55,23 +55,9 @@ export const SEED_PRODUCTS = [
     desc: 'Pisang kepok matang pohon yang diolah renyah dengan lapisan madu hutan alami.' },
 ]
 
-export const SEED_ORDERS = [
-  { id: 'PSD-18867', date: '31 Okt 2026', name: 'Budi Santoso', items: 1, payment: 'QRIS', courier: 'kurir_desa', total: 25000, status: 'Diterima' },
-  { id: 'PSD-40093', date: '31 Okt 2026', name: 'Budi Santoso', items: 7, payment: 'QRIS', courier: 'kurir_desa', total: 100000, status: 'Selesai' },
-  { id: 'PSD-42284', date: '31 Okt 2026', name: 'Aliff', items: 1, payment: 'QRIS', courier: 'kurir_desa', total: 25000, status: 'Diterima' },
-  { id: 'PSD-11948', date: '31 Okt 2026', name: 'Aliff', items: 1, payment: 'QRIS', courier: 'kurir_desa', total: 25000, status: 'Diterima' },
-  { id: 'PSD-91024', date: '28 Okt 2026', name: 'Budi Santoso', items: 2, payment: 'COD', courier: 'kurir_desa', total: 36000, status: 'Diterima' },
-  { id: 'PSD-88492', date: '28 Okt 2026', name: 'Budi Santoso', items: 3, payment: 'QRIS', courier: 'kurir_desa', total: 55000, status: 'Dikirim' },
-]
-
 export const SEED_REVIEWS = [
   { id: 1, productId: 1, name: 'Budi Santoso', rating: 5, date: '28 Okt 2026', text: 'Keripik singkong Bu Siti benar-benar renyah dan gurih alami! Tidak berminyak dan gurihnya pas. Sudah langganan berkali-kali.' },
   { id: 2, productId: 1, name: 'Firna Nakhwa', rating: 5, date: '28 Okt 2026', text: 'Enak banget, rasa singkongnya manis gurih alami. Cocok buat teman kerja di kantor.' },
-]
-
-export const SEED_USERS = [
-  { id: 1, name: 'Ibu Siti', email: 'siti@desantara.id', password: 'siti123', role: 'seller', phone: '081944916665' },
-  { id: 2, name: 'Budi Santoso', email: 'budi@email.com', password: 'budi123', role: 'buyer', phone: '08123456789' },
 ]
 
 export const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID')

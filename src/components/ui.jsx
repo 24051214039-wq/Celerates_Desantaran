@@ -24,6 +24,17 @@ export function ProductImage({ p, className = 'pimg', children }) {
   )
 }
 
+export function CartProductImage({ item, products, className = 'cart-product-image' }) {
+  const product = products.find((entry) => String(entry.id) === String(item.productId))
+  const imageProduct = {
+    ...product,
+    name: item.name,
+    image: item.image || product?.image || '',
+    color: product?.color,
+  }
+  return <ProductImage p={imageProduct} className={className} />
+}
+
 export function Stars({ v }) {
   return <span><b>{Number(v).toFixed(1)}</b></span>
 }
@@ -89,7 +100,7 @@ export function Navbar() {
         <form className="search" onSubmit={(e) => { e.preventDefault(); nav('/katalog?q=' + encodeURIComponent(q)) }}>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari keripik, anyaman, hasil tani UMKM..." />
         </form>
-        <Link to="/lacak-pesanan" className="iconbtn" title="Keranjang">
+        <Link to="/keranjang" className="iconbtn" title="Keranjang">
           Keranjang{cartCount > 0 && <span className="badge-n">{cartCount}</span>}
         </Link>
         {user ? (
@@ -104,6 +115,7 @@ export function Navbar() {
             </button>
             {menu && (
               <div className="card" style={{ position: 'absolute', right: 0, top: 48, width: 190, padding: 8, zIndex: 60 }} onClick={() => setMenu(false)}>
+                <Link className="btn ol block sm" style={{ marginBottom: 6 }} to="/akun">Edit Profil</Link>
                 {user.role === 'seller' && <Link className="btn ol block sm" style={{ marginBottom: 6 }} to="/admin">Dasbor Penjual</Link>}
                 <Link className="btn ol block sm" style={{ marginBottom: 6 }} to="/lacak-pesanan">Pesanan Saya</Link>
                 <button className="btn dg block sm" onClick={() => { logout(); nav('/') }}>Keluar</button>
@@ -146,6 +158,7 @@ export function Footer() {
             <h4>Layanan Pembeli</h4>
             <ul>
               <li><Link to="/katalog">Katalog Produk</Link></li>
+              <li><Link to="/keranjang">Keranjang</Link></li>
               <li><Link to="/lacak-pesanan">Riwayat Pesanan</Link></li>
               <li><Link to="/lacak-pesanan">Lacak Pengiriman</Link></li>
               <li><Link to="/tentang">Panduan Belanja</Link></li>

@@ -89,7 +89,7 @@ function ProductForm({ initial, onSave, onClose }) {
 }
 
 export default function Admin() {
-  const { user, logout, products, orders, addProduct, updateProduct, deleteProduct, updateOrder, deleteOrder, resetData } = useStore()
+  const { user, logout, products, orders, addProduct, updateProduct, deleteProduct, updateOrder, deleteOrder } = useStore()
   const nav = useNavigate()
   const [tab, setTab] = useState('katalog')
   const [modal, setModal] = useState(null) // null | 'new' | product
@@ -98,13 +98,20 @@ export default function Admin() {
   const low = products.filter((p) => p.stock <= 5).length
   const feat = products.filter((p) => p.featured).length
 
-  const save = (data) => {
-    if (modal === 'new') { addProduct(data); show('Produk ditambahkan') }
-    else { updateProduct(modal.id, data); show('Produk diperbarui') }
-    setModal(null)
+  const save = async (data) => {
+    try {
+      if (modal === 'new') { await addProduct(data); show('Produk ditambahkan') }
+      else { await updateProduct(modal.id, data); show('Produk diperbarui') }
+      setModal(null)
+    } catch (error) {
+      show(error.message)
+    }
   }
-  const del = (p) => { if (confirm(`Hapus produk "${p.name}"?`)) { deleteProduct(p.id); show('Produk dihapus') } }
-  const advance = (o) => {
+  const del = async (p) => {
+    if (!confirm(`Hapus produk "${p.name}"?`)) return
+    try { await deleteProduct(p.id); show('Produk dihapus') } catch (error) { show(error.message) }
+  }
+  const advance = async (o) => {
     const [next] = NEXT[o.status]
     let courierName = o.courierName
     if (next === 'Dikirim' && o.courier === 'kurir_desa') {
@@ -112,8 +119,16 @@ export default function Admin() {
       if (n === null) return
       courierName = n
     }
-    updateOrder(o.id, { status: next, courierName })
-    show(`Pesanan #${o.id} diperbarui: ${next}`)
+    try {
+      await updateOrder(o.id, { status: next, courierName })
+      show(`Pesanan #${o.id} diperbarui: ${next}`)
+    } catch (error) {
+      show(error.message)
+    }
+  }
+  const removeOrder = async (id) => {
+    if (!confirm(`Hapus pesanan #${id}?`)) return
+    try { await deleteOrder(id); show('Pesanan dihapus') } catch (error) { show(error.message) }
   }
 
   return (
@@ -203,7 +218,7 @@ export default function Admin() {
                   <td><span className={'pill ' + statusPill[o.status]}>{o.status}</span></td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     {NEXT[o.status] ? <button className="btn dk sm" onClick={() => advance(o)}>{NEXT[o.status][1]}</button> : <span className="mu" style={{ fontSize: 12 }}>Pesanan Selesai</span>}
-                    <button title="Hapus pesanan" className="btn dg sm" style={{ marginLeft: 8 }} onClick={() => confirm(`Hapus pesanan #${o.id}?`) && deleteOrder(o.id)}>Hapus</button>
+                    <button title="Hapus pesanan" className="btn dg sm" style={{ marginLeft: 8 }} onClick={() => removeOrder(o.id)}>Hapus</button>
                   </td>
                 </tr>
               ))}
@@ -211,10 +226,6 @@ export default function Admin() {
           </table>
         </div>
       )}
-
-      <div style={{ textAlign: 'right', marginTop: 20 }}>
-        <button className="mu" style={{ fontSize: 12, textDecoration: 'underline' }} onClick={() => confirm('Reset semua data ke contoh awal?') && resetData()}>Reset data demo</button>
-      </div>
 
       {modal && <ProductForm initial={modal === 'new' ? null : modal} onSave={save} onClose={() => setModal(null)} />}
       <Toast msg={toast} />

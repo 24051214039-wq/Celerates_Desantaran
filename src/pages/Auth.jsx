@@ -10,10 +10,10 @@ export function Login() {
   const [f, setF] = useState({ email: '', password: '' })
   const [show, setShow] = useState(false)
   const [err, setErr] = useState('')
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     if (f.password.length < 6) return setErr('Password minimal 6 karakter.')
-    const r = login(f.email, f.password, role)
+    const r = await login(f.email, f.password, role)
     if (!r.ok) return setErr(r.msg)
     nav(role === 'seller' ? '/admin' : '/')
   }
@@ -39,7 +39,6 @@ export function Login() {
           <p className="mu" style={{ textAlign: 'center', marginTop: 20, paddingTop: 16, borderTop: '1px solid #f1f5f9', fontSize: 13 }}>
             Belum memiliki akun? <Link className="gtxt" style={{ fontWeight: 700 }} to="/daftar">Daftar Akun Baru</Link>
           </p>
-          <p className="mu" style={{ textAlign: 'center', fontSize: 11, marginTop: 10 }}>Demo — Penjual: siti@desantara.id / siti123 · Pembeli: budi@email.com / budi123</p>
         </form>
       </div>
     </div>
@@ -54,10 +53,10 @@ export function Register() {
   const [f, setF] = useState({ name: '', email: '', phone: '', password: '', address: '', district: '', city: 'Sidoarjo' })
   const [err, setErr] = useState('')
   const s = (k) => (e) => setF({ ...f, [k]: e.target.value })
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     if (f.password.length < 6) return setErr('Password minimal 6 karakter.')
-    const r = register({ ...f, role })
+    const r = await register({ ...f, role })
     if (!r.ok) return setErr(r.msg)
     nav(role === 'seller' ? '/admin' : '/')
   }
@@ -72,6 +71,7 @@ export function Register() {
             <button type="button" className={'rolecard' + (role === 'buyer' ? ' on' : '')} onClick={() => setRole('buyer')}><b>Sebagai Pembeli</b><small>Belanja aneka produk olahan pangan dan kriya asli desa.</small></button>
             <button type="button" className={'rolecard' + (role === 'seller' ? ' on' : '')} onClick={() => setRole('seller')}><b>Sebagai Penjual</b><small>Buka toko UMKM digital desa.</small></button>
           </div>
+            {role === 'seller' && <p className="mu" style={{ fontSize: 12, marginBottom: 14 }}>Untuk keamanan, akun penjual dibuat administrator setelah backend disiapkan.</p>}
           <div className="field"><label>Nama Lengkap Pengguna *</label><input className="inp" required placeholder="Contoh: Siti Rahayu atau Budi Santoso" value={f.name} onChange={s('name')} /></div>
           <div className="row2">
             <div className="field"><label>Alamat Email *</label><input className="inp" type="email" required placeholder="nama@email.com" value={f.email} onChange={s('email')} /></div>

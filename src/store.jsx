@@ -1,86 +1,240 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
-import { SEED_PRODUCTS, SEED_ORDERS, SEED_REVIEWS, SEED_USERS } from './data.js'
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { clearToken, getToken, request, setToken } from './api.js'
 
 const Ctx = createContext(null)
 export const useStore = () => useContext(Ctx)
+export const cartLineKey = (item) => JSON.stringify([String(item.productId), item.variant])
 
-const KEY = 'desantara_v2'
-function load() {
+const CART_KEY = 'desantara_cart_v1'
+
+function loadCart() {
   try {
-    const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw)
-  } catch (e) {}
-  return { products: SEED_PRODUCTS, orders: SEED_ORDERS, reviews: SEED_REVIEWS, users: SEED_USERS, cart: [], user: null }
+    const raw = localStorage.getItem(CART_KEY)
+    const cart = raw ? JSON.parse(raw) : []
+    return Array.isArray(cart) ? cart : []
+  } catch {
+    return []
+  }
 }
 
 export function StoreProvider({ children }) {
-  const [s, setS] = useState(load)
-  useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(s)) } catch (e) {}
-  }, [s])
-  const set = (patch) => setS((p) => ({ ...p, ...(typeof patch === 'function' ? patch(p) : patch) }))
+  const [products, setProducts] = useState([])
+  const [reviews, setReviews] = useState([])
+  const [orders, setOrders] = useState([])
+  const [cart, setCart] = useState(loadCart)
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  const api = {
-    ...s,
-    cartCount: s.cart.reduce((a, c) => a + c.qty, 0),
-    // ---- auth
-    login(email, password, role) {
-      const u = s.users.find((x) => x.email.toLowerCase() === email.toLowerCase() && x.password === password && x.role === role)
-      if (!u) return { ok: false, msg: 'Email, password, atau peran tidak sesuai.' }
-      set({ user: u })
-      return { ok: true, user: u }
+  useEffect(() => {
+    localStorage.setItem(CART_KEY, JSON.stringify(cart))
+  }, [cart])
+
+  useEffect(() => {
+    let active = true
+    async function initialize() {
+      try {
+        const data = await request('/bootstrap')
+        if (!active) return
+        setProducts(data.products)
+        setReviews(data.reviews)
+        if (getToken()) {
+          try {
+            const session = await request('/auth/me')
+            if (!active) return
+            if (session.user.role === 'seller') {
+              const result = await request('/orders')
+              if (active) setOrders(result.orders)
+            }
+            if (active) setUser(session.user)
+          } catch (sessionError) {
+            if (sessionError.status === 401) clearToken()
+            else throw sessionError
+          }
+        }
+      } catch (loadError) {
+        if (active) setError(loadError.message)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    initialize()
+    return () => { active = false }
+  }, [])
+
+  const api = useMemo(() => ({
+    products,
+    reviews,
+    orders,
+    cart,
+    user,
+    loading,
+    error,
+    cartCount: cart.reduce((total, item) => total + item.qty, 0),
+
+    async login(email, password, role) {
+      try {
+        const result = await request('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password, role }),
+        })
+        setToken(result.token)
+        if (result.user.role === 'seller') {
+          try {
+            const orderResult = await request('/orders')
+            setOrders(orderResult.orders)
+          } catch (error) {
+            clearToken()
+            throw error
+          }
+        } else {
+          setOrders([])
+        }
+        setUser(result.user)
+        return { ok: true, user: result.user }
+      } catch (loginError) {
+        return { ok: false, msg: loginError.message }
+      }
     },
-    register(data) {
-      if (s.users.some((x) => x.email.toLowerCase() === data.email.toLowerCase())) return { ok: false, msg: 'Email sudah terdaftar.' }
-      const u = { id: Date.now(), ...data }
-      set({ users: [...s.users, u], user: u })
-      return { ok: true, user: u }
+
+    async register(data) {
+      try {
+        const result = await request('/auth/register', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        })
+        setToken(result.token)
+        setUser(result.user)
+        return { ok: true, user: result.user }
+      } catch (registerError) {
+        return { ok: false, msg: registerError.message }
+      }
     },
-    logout: () => set({ user: null }),
-    // ---- cart
-    addToCart(product, variant, qty = 1) {
-      set((p) => {
-        const idx = p.cart.findIndex((c) => c.productId === product.id && c.variant === variant.label)
-        const cart = [...p.cart]
-        if (idx >= 0) cart[idx] = { ...cart[idx], qty: cart[idx].qty + qty }
-        else cart.push({ productId: product.id, name: product.name, variant: variant.label, price: variant.price, qty })
-        return { cart }
+
+    async updateProfile(profile) {
+      const result = await request('/auth/me', {
+        method: 'PATCH',
+        body: JSON.stringify(profile),
+      })
+      setUser(result.user)
+      return result.user
+    },
+
+    async changePassword(currentPassword, newPassword) {
+      return request('/auth/password', {
+        method: 'PATCH',
+        body: JSON.stringify({ currentPassword, newPassword }),
       })
     },
-    setCartQty: (i, qty) => set((p) => ({ cart: p.cart.map((c, k) => (k === i ? { ...c, qty: Math.max(1, qty) } : c)) })),
-    removeCart: (i) => set((p) => ({ cart: p.cart.filter((_, k) => k !== i) })),
-    // ---- orders
-    placeOrder(form, shippingFee = 0) {
-      const id = 'PSD-' + Math.floor(10000 + Math.random() * 89999)
-      const total = s.cart.reduce((a, c) => a + c.price * c.qty, 0) + shippingFee
-      const d = new Date()
-      const date = `${d.getDate()} ${['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][d.getMonth()]} ${d.getFullYear()}`
-      const order = { id, date, name: form.name, phone: form.phone, address: form.address + ', ' + form.village, items: s.cart.reduce((a, c) => a + c.qty, 0), lines: s.cart, payment: form.payment, courier: form.courier, total, status: 'Diterima' }
-      set((p) => ({
-        orders: [order, ...p.orders],
-        cart: [],
-        products: p.products.map((pr) => {
-          const q = p.cart.filter((c) => c.productId === pr.id).reduce((a, c) => a + c.qty, 0)
-          return q ? { ...pr, stock: Math.max(0, pr.stock - q), sold: (pr.sold || 0) + q } : pr
-        }),
+
+    logout() {
+      clearToken()
+      setUser(null)
+      setOrders([])
+    },
+
+    addToCart(product, variant, qty = 1) {
+      setCart((current) => {
+        const index = current.findIndex((item) => item.productId === product.id && item.variant === variant.label)
+        if (index >= 0) {
+          return current.map((item, i) => i === index
+            ? { ...item, qty: item.qty + qty, image: product.image || item.image || '' }
+            : item)
+        }
+        return [...current, {
+          productId: product.id,
+          name: product.name,
+          variant: variant.label,
+          price: variant.price,
+          qty,
+          image: product.image || '',
+        }]
+      })
+    },
+
+    setCartQty(index, qty) {
+      setCart((current) => current.map((item, i) => i === index ? { ...item, qty: Math.max(1, qty) } : item))
+    },
+
+    removeCart(index) {
+      setCart((current) => current.filter((_, i) => i !== index))
+    },
+
+    async placeOrder(form, selectedItems = cart) {
+      const lines = selectedItems.map(({ productId, variant, qty }) => ({ productId, variant, qty }))
+      const result = await request('/orders', {
+        method: 'POST',
+        body: JSON.stringify({ form, lines }),
+      })
+      const order = result.order
+      setOrders((current) => [order, ...current])
+      setProducts((current) => current.map((product) => {
+        const sold = order.lines.filter((line) => String(line.productId) === String(product.id))
+          .reduce((total, line) => total + line.qty, 0)
+        return sold ? { ...product, stock: product.stock - sold, sold: product.sold + sold } : product
       }))
+      const purchasedKeys = new Set(selectedItems.map(cartLineKey))
+      setCart((current) => current.filter((item) => !purchasedKeys.has(cartLineKey(item))))
       return order
     },
-    findOrder: (id) => s.orders.find((o) => o.id.toUpperCase() === id.replace('#', '').trim().toUpperCase()),
-    updateOrder: (id, patch) => set((p) => ({ orders: p.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) })),
-    deleteOrder: (id) => set((p) => ({ orders: p.orders.filter((o) => o.id !== id) })),
-    // ---- products CRUD
-    addProduct: (pr) => set((p) => ({ products: [...p.products, { id: Date.now(), rating: 0, reviews: 0, sold: 0, ...pr }] })),
-    updateProduct: (id, patch) => set((p) => ({ products: p.products.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
-    deleteProduct: (id) => set((p) => ({ products: p.products.filter((x) => x.id !== id) })),
-    // ---- reviews
-    addReview(productId, r) {
-      const d = new Date()
-      const date = `${d.getDate()} ${['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][d.getMonth()]} ${d.getFullYear()}`
-      set((p) => ({ reviews: [{ id: Date.now(), productId, date, ...r }, ...p.reviews] }))
+
+    async findOrder(id) {
+      try {
+        const result = await request(`/orders/track/${encodeURIComponent(id.replace('#', '').trim())}`)
+        return result.order
+      } catch (trackError) {
+        if (trackError.message === 'Resi tidak ditemukan.') return null
+        throw trackError
+      }
     },
-    deleteReview: (id) => set((p) => ({ reviews: p.reviews.filter((r) => r.id !== id) })),
-    resetData: () => { localStorage.removeItem(KEY); window.location.reload() },
-  }
+
+    async updateOrder(id, patch) {
+      const result = await request(`/orders/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      })
+      setOrders((current) => current.map((order) => order.id === id ? result.order : order))
+    },
+
+    async deleteOrder(id) {
+      await request(`/orders/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      setOrders((current) => current.filter((order) => order.id !== id))
+    },
+
+    async addProduct(product) {
+      const result = await request('/products', {
+        method: 'POST',
+        body: JSON.stringify(product),
+      })
+      setProducts((current) => [...current, result.product])
+    },
+
+    async updateProduct(id, patch) {
+      const result = await request(`/products/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      })
+      setProducts((current) => current.map((product) => product.id === id ? result.product : product))
+    },
+
+    async deleteProduct(id) {
+      await request(`/products/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      setProducts((current) => current.filter((product) => product.id !== id))
+    },
+
+    async addReview(productId, review) {
+      const result = await request('/reviews', {
+        method: 'POST',
+        body: JSON.stringify({ productId, ...review }),
+      })
+      setReviews((current) => [result.review, ...current])
+    },
+
+    async deleteReview(id) {
+      await request(`/reviews/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      setReviews((current) => current.filter((review) => review.id !== id))
+    },
+  }), [products, reviews, orders, cart, user, loading, error])
+
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
 }
