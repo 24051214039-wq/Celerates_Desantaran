@@ -24,11 +24,13 @@ npm run dev
 
 API berjalan pada `http://localhost:3000`, dan aplikasi web pada `http://localhost:5173`. Proxy Vite meneruskan `/api` ke backend.
 
-## Deploy
+## Deploy ke Vercel
 
-Deploy server Node.js dan frontend sebagai layanan yang dapat mengakses API. Atur `DATABASE_URL`, `JWT_SECRET`, `CLIENT_ORIGIN` pada layanan backend. Untuk build frontend, atur `VITE_API_URL` ke alamat API lengkap yang diakhiri `/api`, misalnya `https://api.example.com/api`.
+Frontend dan API berjalan pada satu project Vercel. File `vercel.json` mengatur build Vite ke `dist`, fallback untuk navigasi SPA, dan fungsi Express pada `/api/*`.
 
-Jalankan `npm run db:setup` dan `npm run db:seed` satu kali pada lingkungan yang memakai connection string Neon produksi. Jangan masukkan `.env` atau kredensial database ke frontend maupun repository.
+Tambahkan `DATABASE_URL` dan `JWT_SECRET` (minimal 32 karakter acak) di **Vercel > Project Settings > Environment Variables** untuk Production dan Preview. `VITE_API_URL` tidak diperlukan untuk deployment satu domain karena aplikasi menggunakan `/api` secara default. `CLIENT_ORIGIN` hanya diperlukan bila frontend di-host di domain berbeda dari API.
+
+Siapkan schema dan data awal Neon satu kali menggunakan connection string database produksi: jalankan `npm run db:setup`, lalu `npm run db:seed`. Jangan masukkan `.env` atau kredensial database ke frontend maupun repository.
 
 ## API yang tersedia
 

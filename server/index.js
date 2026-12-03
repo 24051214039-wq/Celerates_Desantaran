@@ -479,4 +479,8 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: 'Terjadi kesalahan pada server.' })
 })
 
-app.listen(port, () => console.log(`Desantara API berjalan di port ${port}.`))
+export default app
+
+if (!process.env.VERCEL) {
+  app.listen(port, () => console.log(`Desantara API berjalan di port ${port}.`))
+}
