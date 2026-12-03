@@ -86,50 +86,128 @@ export function Navbar() {
   const { user, cartCount, logout } = useStore()
   const nav = useNavigate()
   const [q, setQ] = useState('')
-  const [menu, setMenu] = useState(false)
-  const links = [['/', 'Beranda'], ['/katalog', 'Katalog'], ['/profil-umkm', 'Profil UMKM'], ['/lacak-pesanan', 'Lacak Pesanan'], ['/tentang', 'Tentang Desa']]
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const links = [
+    ['/', 'Beranda'],
+    ['/katalog', 'Katalog'],
+    ['/profil-umkm', 'Profil UMKM'],
+    ['/lacak-pesanan', 'Lacak Pesanan'],
+    ['/tentang', 'Tentang Desa'],
+  ]
+  const closeMenus = () => {
+    setSearchOpen(false)
+    setAccountOpen(false)
+    setMobileOpen(false)
+  }
+  const search = (e) => {
+    e.preventDefault()
+    closeMenus()
+    nav('/katalog?q=' + encodeURIComponent(q))
+  }
+
   return (
     <header className="nav">
-      <div className="wrap">
+      <div className="wrap nav-top">
         <Logo />
-        <nav className="nav-links">
-          {links.map(([to, l]) => (
-            <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'on' : '')}>{l}</NavLink>
-          ))}
-        </nav>
-        <form className="search" onSubmit={(e) => { e.preventDefault(); nav('/katalog?q=' + encodeURIComponent(q)) }}>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari keripik, anyaman, hasil tani UMKM..." />
-        </form>
-        <Link to="/keranjang" className="iconbtn" title="Keranjang">
-          Keranjang{cartCount > 0 && <span className="badge-n">{cartCount}</span>}
-        </Link>
-        {user ? (
-          <div style={{ position: 'relative' }}>
-            <button className="userchip" onClick={() => setMenu(!menu)}>
-              <span className="avatar">{user.name[0]}</span>
-              <span style={{ textAlign: 'left', lineHeight: 1.2 }}>
-                <b style={{ fontSize: 12 }}>{user.name}</b>
-                <small>{user.role === 'seller' ? 'Penjual' : 'Pembeli'}</small>
-              </span>
-              
+        <div className="nav-actions">
+          <div className="nav-action-wrap">
+            <button
+              className="nav-action-button"
+              onClick={() => { setSearchOpen((open) => !open); setAccountOpen(false) }}
+              aria-expanded={searchOpen}
+              aria-controls="nav-search-menu"
+              aria-label={searchOpen ? 'Tutup pencarian' : 'Cari produk'}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.5 4.5" /></svg>
             </button>
-            {menu && (
-              <div className="card" style={{ position: 'absolute', right: 0, top: 48, width: 190, padding: 8, zIndex: 60 }} onClick={() => setMenu(false)}>
-                <Link className="btn ol block sm" style={{ marginBottom: 6 }} to="/akun">Edit Profil</Link>
-                {user.role === 'seller' && <Link className="btn ol block sm" style={{ marginBottom: 6 }} to="/admin">Dasbor Penjual</Link>}
-                <Link className="btn ol block sm" style={{ marginBottom: 6 }} to="/lacak-pesanan">Pesanan Saya</Link>
-                <button className="btn dg block sm" onClick={() => { logout(); nav('/') }}>Keluar</button>
+            {searchOpen && (
+              <form className="nav-search-popover" id="nav-search-menu" onSubmit={search}>
+                <input
+                  autoFocus
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Cari produk desa..."
+                  aria-label="Cari produk"
+                />
+                <button className="btn pri" type="submit">Cari</button>
+              </form>
+            )}
+          </div>
+          <div className="nav-account">
+            <button
+              className="nav-action-button"
+              onClick={() => setAccountOpen((open) => !open)}
+              aria-expanded={accountOpen}
+              aria-controls="nav-account-menu"
+              aria-label={user ? `Menu akun: ${user.name}` : 'Masuk atau daftar'}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3" /><path d="M5.5 20v-1.3a6.5 6.5 0 0 1 13 0V20z" /></svg>
+            </button>
+            {accountOpen && (
+              <div className="card nav-dropdown nav-account-menu" id="nav-account-menu">
+                {user ? (
+                  <>
+                    <div className="nav-dropdown-heading">
+                      <b>{user.name}</b>
+                      <small>{user.role === 'seller' ? 'Penjual' : 'Pembeli'}</small>
+                    </div>
+                    <Link to="/akun" onClick={closeMenus}>Edit Profil</Link>
+                    {user.role === 'seller' && <Link to="/admin" onClick={closeMenus}>Dasbor Penjual</Link>}
+                    <Link to="/lacak-pesanan" onClick={closeMenus}>Pesanan Saya</Link>
+                    <button onClick={() => { closeMenus(); logout(); nav('/') }}>Keluar</button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/masuk" onClick={closeMenus}>Masuk</Link>
+                    <Link to="/daftar" onClick={closeMenus}>Daftar</Link>
+                  </>
+                )}
               </div>
             )}
           </div>
-        ) : (
-          <>
-            <Link to="/masuk" style={{ fontWeight: 500 }}>Masuk</Link>
-            <Link to="/daftar" className="btn pri">Daftar</Link>
-            <Link to="/daftar?role=seller" className="btn am">Buka Toko</Link>
-          </>
-        )}
+          <Link to="/keranjang" className="nav-action-button nav-cart" aria-label={`Keranjang, ${cartCount} item`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6M10 21h.01M18 21h.01" /></svg>
+            {cartCount > 0 && <span className="badge-n">{cartCount}</span>}
+          </Link>
+          <button
+            className="nav-mobile-toggle"
+            onClick={() => { setMobileOpen((open) => !open); setAccountOpen(false); setSearchOpen(false) }}
+            aria-expanded={mobileOpen}
+            aria-controls="nav-mobile-menu"
+            aria-label={mobileOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+          >
+            <span aria-hidden="true"><i /><i /><i /></span>
+          </button>
+        </div>
       </div>
+      <nav className="nav-bottom" aria-label="Navigasi utama">
+        <div className="wrap nav-links">
+          {links.map(([to, label]) => (
+            <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'on' : '')}>
+              {label}
+            </NavLink>
+          ))}
+          <Link to="/daftar?role=seller" onClick={closeMenus}>Buka Toko</Link>
+        </div>
+      </nav>
+      {mobileOpen && (
+        <div className="nav-mobile-panel" id="nav-mobile-menu">
+          <form className="nav-mobile-search" onSubmit={search}>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari produk..." aria-label="Cari produk" />
+            <button className="btn pri" type="submit">Cari</button>
+          </form>
+          <nav className="nav-mobile-links" aria-label="Navigasi utama">
+            {links.map(([to, label]) => (
+              <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'on' : '')} onClick={closeMenus}>
+                {label}
+              </NavLink>
+            ))}
+            <Link to="/daftar?role=seller" onClick={closeMenus}>Buka Toko</Link>
+          </nav>
+        </div>
+      )}
     </header>
   )
 }

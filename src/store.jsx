@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { clearToken, getToken, request, setToken } from './api.js'
+import { SEED_PRODUCTS, SEED_REVIEWS } from './data.js'
 
 const Ctx = createContext(null)
 export const useStore = () => useContext(Ctx)
@@ -18,8 +19,8 @@ function loadCart() {
 }
 
 export function StoreProvider({ children }) {
-  const [products, setProducts] = useState([])
-  const [reviews, setReviews] = useState([])
+  const [products, setProducts] = useState(SEED_PRODUCTS)
+  const [reviews, setReviews] = useState(SEED_REVIEWS)
   const [orders, setOrders] = useState([])
   const [cart, setCart] = useState(loadCart)
   const [user, setUser] = useState(null)
