@@ -555,6 +555,122 @@ td,.pfoot,.specrow{border-color:var(--neutral-200)}
   .sec-h h2,.cta h2{font-size:28px;line-height:36px}
 }
 
+.orders-page{max-width:920px;min-height:calc(100vh - 300px);padding-top:38px;padding-bottom:56px}
+.orders-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:22px;border-bottom:1px solid var(--neutral-200)}
+.orders-heading h1,.tracking-page h1{font-family:Georgia,serif;font-size:32px;line-height:1.2;margin:5px 0}
+.orders-heading p{margin:0;font-size:14px}
+.orders-search{display:flex;align-items:center;gap:8px;width:min(320px,100%);padding:0 12px;border:1px solid var(--neutral-200);border-radius:var(--radius-sm);background:#fff;color:var(--neutral-400)}
+.orders-search input{width:100%;height:42px;border:0;outline:0;background:transparent;color:var(--neutral-500);font-size:13px}
+.orders-tabs{display:flex;gap:8px;overflow-x:auto;padding:16px 0 20px}
+.orders-tabs button{flex:none;padding:8px 13px;border:1px solid transparent;border-radius:20px;background:transparent;color:var(--neutral-400);font-size:13px}
+.orders-tabs button.on{background:var(--primary-100);color:var(--primary-500);font-weight:700}
+.orders-list{display:grid;gap:18px}
+.order-card{padding:18px 20px}
+.order-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:13px;border-bottom:1px solid var(--neutral-200)}
+.order-shop{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px}
+.order-shop-icon{color:var(--primary-500)}
+.order-shop .mu{font-size:11px;white-space:nowrap}
+.order-status{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:5px 10px;border-radius:20px;background:var(--neutral-100);color:var(--neutral-500);font-size:11px;font-weight:700}
+.order-status.received,.order-status.packed{background:#f5ead7;color:#755326}
+.order-status.shipped{background:var(--primary-100);color:var(--primary-500)}
+.order-status.complete{background:var(--neutral-100);color:var(--neutral-500)}
+.order-lines{display:grid}
+.order-line{display:flex;align-items:center;gap:14px;padding:14px 0}
+.order-product-image,.tracking-product-image{width:60px;height:60px;aspect-ratio:1;position:relative;display:grid;place-items:center;overflow:hidden;flex:none;border-radius:8px;background:var(--neutral-100)}
+.order-product-image img,.tracking-product-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.order-line-info{display:grid;gap:5px;min-width:0;font-size:13px}
+.order-line-info>b{overflow:hidden;text-overflow:ellipsis}
+.order-line-info .mu{font-size:12px}
+.order-total{display:grid;gap:3px;margin-left:auto;padding-left:12px;text-align:right;font-size:12px;white-space:nowrap}
+.order-total b{color:var(--primary-500);font-size:17px}
+.order-card-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:12px;border-top:1px solid var(--neutral-200)}
+.order-card-foot>p{margin:0;font-size:12px}
+.order-actions{display:flex;flex:none;gap:8px}
+.order-actions .btn,.order-card .btn{min-height:36px;padding:7px 12px;font-size:12px}
+.orders-empty{display:grid;justify-items:center;gap:10px;padding:38px 20px;text-align:center}
+.orders-empty h2{font-size:18px}
+.orders-empty p{max-width:520px;margin:0 0 8px}
+.orders-guest-track{margin-top:8px!important}
+.orders-message{margin:14px 0;padding:12px 14px;border:1px solid var(--primary-200);border-radius:var(--radius-sm);background:var(--primary-100);color:var(--primary-500);font-size:13px}
+
+.tracking-page{max-width:900px;min-height:calc(100vh - 300px);padding-top:38px;padding-bottom:60px}
+.tracking-page h1{margin-top:5px}
+.tracking-intro{margin:0 0 24px;font-size:14px}
+.tracking-search{padding:20px;margin-bottom:16px}
+.tracking-search>label{display:block;margin-bottom:8px;font-size:13px;font-weight:700}
+.tracking-search .track-form{display:flex;gap:8px}
+.tracking-search .inp{min-width:0;flex:1}
+.tracking-error{margin:12px 0}
+.tracking-order{padding:20px 22px}
+.tracking-order-overview{display:flex;align-items:center;gap:16px}
+.tracking-product-image{width:68px;height:68px}
+.tracking-product-info{min-width:0}
+.tracking-product-info .mu{font-size:11px}
+.tracking-product-info h2{margin:5px 0;font-size:16px}
+.tracking-product-info p{margin:0;font-size:12px}
+.tracking-state{display:grid;justify-items:end;gap:8px;margin-left:auto;text-align:right;font-size:12px}
+.tracking-steps{display:grid;grid-template-columns:repeat(4,1fr);margin-top:22px;padding-top:16px;border-top:1px solid var(--neutral-200)}
+.tracking-steps>div{position:relative;display:grid;justify-items:center;gap:5px;padding:0 6px;text-align:center}
+.tracking-steps>div:not(:last-child):after{position:absolute;top:13px;left:calc(50% + 17px);width:calc(100% - 34px);height:1px;background:var(--neutral-200);content:""}
+.tracking-steps>div.on:not(:last-child):after{background:var(--primary-400)}
+.tracking-steps i{z-index:1;display:grid;width:27px;height:27px;place-items:center;border-radius:50%;background:var(--neutral-200);color:var(--neutral-400);font-size:12px;font-style:normal;font-weight:700}
+.tracking-steps .on i{background:var(--primary-400);color:#fff}
+.tracking-steps b{font-size:11px}
+.tracking-steps span{color:var(--neutral-400);font-size:10px}
+.tracking-details{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,.8fr);gap:18px;margin-top:18px}
+.tracking-history,.tracking-courier{padding:20px}
+.tracking-history h2,.tracking-courier h2{padding-bottom:12px;border-bottom:1px solid var(--neutral-200);font-size:16px}
+.tracking-history ol{display:grid;gap:15px;margin:16px 0 0;padding:0;list-style:none}
+.tracking-history li{display:grid;gap:4px;padding-left:12px;border-left:2px solid var(--primary-200)}
+.tracking-history time{color:var(--neutral-400);font-size:11px}
+.tracking-history li>b{font-size:13px}
+.tracking-history li>p{margin:0;font-size:12px}
+.tracking-info-row{display:grid;gap:4px;margin:13px 0;font-size:12px}
+.tracking-info-row .mu{font-size:11px}
+.tracking-info-row b{font-weight:600;overflow-wrap:anywhere}
+.tracking-courier .btn{margin-top:8px}
+.tracking-search-again{margin-top:18px;padding:0;border:0;background:transparent}
+.tracking-back{margin-top:18px;font-size:13px}
+.register-password-wrap{position:relative}
+.register-password-wrap .inp{padding-right:48px}
+.register-password-toggle{position:absolute;top:50%;right:10px;display:grid;width:30px;height:30px;place-items:center;transform:translateY(-50%);border-radius:var(--radius-sm);color:var(--neutral-400)}
+.register-password-toggle:hover{background:var(--neutral-100);color:var(--primary-500)}
+.register-password-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+@media(max-width:700px){
+  .orders-page,.tracking-page{padding-top:26px}
+  .orders-heading{align-items:stretch;flex-direction:column;gap:14px}
+  .orders-search{width:100%}
+  .order-card{padding:15px}
+  .order-shop{flex-wrap:wrap;gap:5px}
+  .order-card-head{align-items:flex-start}
+  .order-line{gap:10px}
+  .order-product-image{width:52px;height:52px}
+  .order-total .mu{font-size:10px}
+  .order-total b{font-size:14px}
+  .order-card-foot{align-items:stretch;flex-direction:column}
+  .order-actions{justify-content:flex-end;flex-wrap:wrap}
+  .tracking-details{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+  .order-shop{font-size:11px}
+  .order-status{padding:4px 7px;font-size:10px}
+  .order-total{padding-left:0}
+  .order-actions .btn{flex:1}
+  .tracking-order{padding:16px}
+  .tracking-order-overview{align-items:flex-start;flex-wrap:wrap}
+  .tracking-state{justify-items:start;width:100%;margin-left:84px;text-align:left}
+  .tracking-steps b{font-size:9px}
+  .tracking-steps span{font-size:9px}
+  .tracking-search .track-form{flex-direction:column}
+}
+
+.buyer-service{display:flex;min-height:100vh;flex-direction:column;background:#faf7f2}
+.buyer-service>main{flex:1}
+.buyer-service .foot{margin-top:0}
+.buyer-service .nav-bottom .nav-links a[href="/profil-umkm"],
+.buyer-service .nav-mobile-links a[href="/profil-umkm"]{display:none}
+
 @media(max-width:600px){
   .hero h1{font-size:36px;line-height:42px}
   .sec-h h2,.cta h2{font-size:24px;line-height:32px}

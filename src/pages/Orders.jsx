@@ -1,55 +1,213 @@
-import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import React, { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../store.jsx'
-import { rupiah } from '../data.js'
+import { STORE, rupiah } from '../data.js'
+import { CartProductImage } from '../components/ui.jsx'
 
-const STEPS = ['Diterima', 'Dikemas', 'Dikirim', 'Selesai']
+const TABS = [
+  { id: 'semua', label: 'Semua' },
+  { id: 'Dikemas', label: 'Dikemas' },
+  { id: 'Dikirim', label: 'Dalam Pengiriman' },
+  { id: 'Selesai', label: 'Selesai' },
+]
+const STATUS_CLASS = { Diterima: 'received', Dikemas: 'packed', Dikirim: 'shipped', Selesai: 'complete' }
 
 export default function Orders() {
-  const { findOrder } = useStore()
-  const [code, setCode] = useState(() => new URLSearchParams(location.search).get('resi') || '')
-  const [result, setResult] = useState(undefined)
-  const [requestError, setRequestError] = useState('')
-  const track = async (e) => {
-    e.preventDefault()
+  const { user, loading, orders, ordersError, products, confirmOrderReceived, reorderOrder, refreshOrders } = useStore()
+  const [tab, setTab] = useState('semua')
+  const [query, setQuery] = useState('')
+  const [busyOrder, setBusyOrder] = useState('')
+  const [message, setMessage] = useState('')
+  const [retryingOrders, setRetryingOrders] = useState(false)
+  const navigate = useNavigate()
+
+  const filteredOrders = useMemo(() => orders.filter((order) => {
+    const matchesTab = tab === 'semua' || order.status === tab
+    const searchText = `${order.id} ${order.lines.map((line) => line.name).join(' ')}`.toLowerCase()
+    return matchesTab && searchText.includes(query.trim().toLowerCase())
+  }), [orders, query, tab])
+
+  const confirmReceived = async (order) => {
+    if (!window.confirm(`Konfirmasi bahwa pesanan #${order.id} sudah diterima?`)) return
     try {
-      setRequestError('')
-      setResult(await findOrder(code))
+      setMessage('')
+      setBusyOrder(order.id)
+      await confirmOrderReceived(order.id)
+      setMessage(`Penerimaan pesanan #${order.id} berhasil dikonfirmasi.`)
     } catch (error) {
-      setRequestError(error.message)
-      setResult(undefined)
+      setMessage(error.message)
+    } finally {
+      setBusyOrder('')
+    }
+  }
+
+  const buyAgain = async (order) => {
+    try {
+      setMessage('')
+      setBusyOrder(order.id)
+      await reorderOrder(order)
+      navigate('/keranjang')
+    } catch (error) {
+      setMessage(error.message)
+    } finally {
+      setBusyOrder('')
     }
   }
 
   return (
-    <main className="wrap page">
-      <div className="crumb"><Link to="/">Beranda</Link>›<b>Lacak Pesanan</b></div>
-      <h1 style={{ fontSize: 32 }}>Lacak Pesanan</h1>
-      <p className="mu" style={{ marginBottom: 24 }}>Masukkan nomor resi untuk melihat status dan detail pengiriman.</p>
-      {requestError && <div className="err" role="alert">{requestError}</div>}
-
-      <div className="card track-card">
-        <h2 style={{ marginBottom: 14 }}>Cari resi</h2>
-        <form onSubmit={track} className="track-form">
-          <input className="inp" aria-label="Nomor resi" placeholder="Masukkan nomor resi, mis. PSD-18867" value={code} onChange={(e) => setCode(e.target.value)} />
-          <button className="btn dk">Lacak</button>
-        </form>
-        {result === null && <div className="err" style={{ marginTop: 14 }}>Resi tidak ditemukan. Periksa kembali nomor resi Anda.</div>}
-        {result && (
-          <div className="track-result">
-            <div className="rcode" style={{ fontSize: 18 }}>#{result.id}</div>
-            <div className="mu" style={{ fontSize: 12 }}>{result.date} · {result.name} · {result.items} barang · {result.payment} · {result.courier}</div>
-            <div className="timeline">
-              {STEPS.map((step, index) => (
-                <div key={step} className={index <= STEPS.indexOf(result.status) ? 'on' : ''}><i>{index + 1}</i>{step}</div>
-              ))}
-            </div>
-            {result.courierName && <p className="mu" style={{ fontSize: 13 }}>Kurir: <b>{result.courierName}</b></p>}
-            <p style={{ fontWeight: 700 }}>Total: {rupiah(result.total)}</p>
-          </div>
+    <main className="wrap page orders-page">
+      <div className="orders-heading">
+        <div>
+          <div className="eyebrow">LAYANAN PEMBELI</div>
+          <h1>Pesanan Saya</h1>
+          <p className="mu">Pantau status pengiriman, riwayat belanja, dan konfirmasi penerimaan paket UMKM.</p>
+        </div>
+        {user?.role === 'buyer' && (
+          <label className="orders-search">
+            <span aria-hidden="true">⌕</span>
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nomor pesanan atau produk..." aria-label="Cari nomor pesanan atau produk" />
+          </label>
         )}
       </div>
-      <p className="mu track-back">Mau belanja dulu? <Link className="gtxt" to="/keranjang">Buka keranjang</Link> atau <Link className="gtxt" to="/katalog">lihat katalog</Link>.</p>
+
+      {message && <div className="orders-message" role="status">{message}</div>}
+      {loading ? (
+        <div className="card orders-empty">Memuat pesanan…</div>
+      ) : !user ? (
+        <div className="card orders-empty">
+          <h2>Masuk untuk melihat pesanan</h2>
+          <p className="mu">Riwayat belanja dan konfirmasi penerimaan tersedia setelah masuk ke akun pembeli.</p>
+          <Link className="btn dk" to="/masuk">Masuk sebagai Pembeli</Link>
+          <p className="mu orders-guest-track">Sudah punya nomor resi? <Link className="gtxt" to="/lacak-pesanan">Lacak pengiriman tanpa masuk</Link>.</p>
+        </div>
+      ) : user.role !== 'buyer' ? (
+        <div className="card orders-empty">
+          <h2>Belum Ada Pesanan</h2>
+          <Link className="btn dk" to="/katalog">Ayo Berbelanja</Link>
+        </div>
+      ) : (
+        <>
+          <div className="orders-tabs" role="tablist" aria-label="Filter pesanan">
+            {TABS.map(({ id, label }) => {
+              const count = id === 'semua' ? orders.length : orders.filter((order) => order.status === id).length
+              return (
+                <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+                  {label} ({ordersError ? '—' : count})
+                </button>
+              )
+            })}
+          </div>
+          {ordersError ? (
+            <div className="orders-list">
+              <div className="card orders-empty" role="alert">
+                <h2>Riwayat pesanan belum dapat dimuat</h2>
+                <p className="mu">{ordersError}</p>
+                <button
+                  className="btn dk"
+                  disabled={retryingOrders}
+                  onClick={async () => {
+                    setRetryingOrders(true)
+                    await refreshOrders()
+                    setRetryingOrders(false)
+                  }}
+                >
+                  {retryingOrders ? 'Memuat…' : 'Coba Lagi'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="orders-list">
+                {!filteredOrders.length ? (
+                  <div className="card orders-empty">
+                    <h2>
+                      {query
+                        ? 'Pesanan tidak ditemukan'
+                        : tab === 'Dikemas'
+                          ? 'Tidak ada pesanan dikemas'
+                          : tab === 'Dikirim'
+                            ? 'Belum ada pesanan dalam pengiriman'
+                            : tab === 'Selesai'
+                              ? 'Belum ada pesanan selesai'
+                              : 'Belum Ada Pesanan'}
+                    </h2>
+                    {query && <p className="mu">Coba ubah kata pencarian atau pilih status lainnya.</p>}
+                    {tab === 'semua' && !query && <Link className="btn dk" to="/katalog">Ayo Berbelanja</Link>}
+                  </div>
+                ) : filteredOrders.map((order) => (
+                  <article className="card order-card" key={order.id}>
+                <header className="order-card-head">
+                  <div className="order-shop">
+                    <span className="order-shop-icon" aria-hidden="true">▦</span>
+                    <b>{STORE.name}</b>
+                    <span className="mu">· {order.date}</span>
+                    <span className="mu">· #{order.id}</span>
+                  </div>
+                  <span className={`order-status ${STATUS_CLASS[order.status] || ''}`}>
+                    {order.status === 'Diterima' ? 'Pesanan Dibuat' : order.status}
+                  </span>
+                </header>
+
+                <div className="order-lines">
+                  {order.lines.map((line, index) => {
+                    return (
+                      <div className="order-line" key={`${line.productId}-${line.variant}-${index}`}>
+                        <CartProductImage item={line} products={products} className="order-product-image" />
+                        <div className="order-line-info">
+                          <b>{line.name}</b>
+                          <span className="mu">{line.qty} bungkus ({line.variant}) · {rupiah(line.price)}</span>
+                          {index === 0 && order.status === 'Selesai' && <span className="mu">Diterima pada {order.trackingHistory?.[order.trackingHistory.length - 1]?.date || order.date}</span>}
+                        </div>
+                        {index === 0 && <div className="order-total"><span className="mu">Total Pesanan</span><b>{rupiah(order.total)}</b></div>}
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <div className="order-card-foot">
+                  <p className="mu">
+                    {order.status === 'Dikirim'
+                      ? order.trackingHistory?.[order.trackingHistory.length - 1]?.note || 'Paket sedang dalam perjalanan ke alamat tujuan.'
+                      : order.status === 'Dikemas'
+                        ? 'Penjual sedang menyiapkan pesanan.'
+                        : order.status === 'Selesai'
+                          ? 'Pesanan telah selesai.'
+                          : 'Pesanan berhasil dibuat dan menunggu diproses.'}
+                  </p>
+                  <div className="order-actions">
+                    {order.status === 'Dikirim' && (
+                      <>
+                        <Link className="btn ol sm" to={`/lacak-pesanan?resi=${encodeURIComponent(order.id)}`}>Lacak Pengiriman</Link>
+                        <button className="btn dk sm" disabled={busyOrder === order.id} onClick={() => confirmReceived(order)}>
+                          {busyOrder === order.id ? 'Memproses…' : 'Pesanan Diterima'}
+                        </button>
+                      </>
+                    )}
+                    {order.status === 'Dikemas' && (
+                      <a className="btn ol sm" href={`https://wa.me/${STORE.wa}?text=${encodeURIComponent(`Halo, saya ingin menanyakan pesanan #${order.id}.`)}`} target="_blank" rel="noreferrer">Hubungi Penjual</a>
+                    )}
+                    {order.status === 'Selesai' && (
+                      <>
+                        {order.lines.some((line) => products.some((product) => String(product.id) === String(line.productId))) && (
+                          <button className="btn ol sm" onClick={() => {
+                            const line = order.lines.find((item) => products.some((product) => String(product.id) === String(item.productId)))
+                            navigate(`/produk/${line.productId}?ulasan=1`)
+                          }}>Beri Ulasan</button>
+                        )}
+                        <button className="btn dk sm" disabled={busyOrder === order.id} onClick={() => buyAgain(order)}>
+                          {busyOrder === order.id ? 'Memproses…' : 'Beli Lagi'}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      )}
     </main>
   )
 }

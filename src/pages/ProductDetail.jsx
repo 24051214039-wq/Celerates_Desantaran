@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Link, useParams, useNavigate } from 'react-router-dom'
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store.jsx'
 import { STORE, rupiah } from '../data.js'
 import { ProductCard, ProductImage, MapEmbed, Toast, useToast } from '../components/ui.jsx'
@@ -9,6 +9,7 @@ const TABS = ['Deskripsi & Khasiat', 'Spesifikasi & Legalitas', 'Peta Lokasi UMK
 export default function ProductDetail() {
   const { id } = useParams()
   const nav = useNavigate()
+  const [searchParams] = useSearchParams()
   const { products, reviews, addToCart, addReview, deleteReview, user } = useStore()
   const p = products.find((x) => String(x.id) === id)
   const [vi, setVi] = useState(0)
@@ -18,6 +19,7 @@ export default function ProductDetail() {
   const [rv, setRv] = useState({ name: '', rating: 5, text: '' })
 
   useEffect(() => { setVi(0); setQty(1); setTab(0) }, [id])
+  useEffect(() => { if (searchParams.get('ulasan')) setTab(3) }, [searchParams])
   useEffect(() => { if (user) setRv((r) => ({ ...r, name: user.name })) }, [user])
 
   if (!p) return <div className="wrap page"><div className="card" style={{ padding: 40 }}>Produk tidak ditemukan. <Link className="gtxt" to="/katalog">Kembali ke katalog</Link></div></div>

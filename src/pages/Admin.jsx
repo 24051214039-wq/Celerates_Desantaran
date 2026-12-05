@@ -89,7 +89,7 @@ function ProductForm({ initial, onSave, onClose }) {
 }
 
 export default function Admin() {
-  const { user, logout, products, orders, addProduct, updateProduct, deleteProduct, updateOrder, deleteOrder } = useStore()
+  const { user, logout, products, orders, ordersError, refreshOrders, addProduct, updateProduct, deleteProduct, updateOrder, deleteOrder } = useStore()
   const nav = useNavigate()
   const [tab, setTab] = useState('katalog')
   const [modal, setModal] = useState(null) // null | 'new' | product
@@ -165,7 +165,7 @@ export default function Admin() {
         <div className="card kpi"><div><b>{products.length}</b><span className="mu">Total Produk Aktif</span></div></div>
         <div className="card kpi"><div><b>{low}</b><span className="mu">Stok Menipis (≤5)</span></div></div>
         <div className="card kpi"><div><b>{feat}</b><span className="mu">Produk Unggulan</span></div></div>
-        <div className="card kpi"><div><b>{orders.length}</b><span className="mu">Pesanan Masuk</span></div></div>
+        <div className="card kpi"><div><b>{ordersError ? '—' : orders.length}</b><span className="mu">{ordersError ? 'Data Pesanan Gagal Dimuat' : 'Pesanan Masuk'}</span></div></div>
       </div>
 
       {tab === 'katalog' && (
@@ -205,11 +205,18 @@ export default function Admin() {
       )}
 
       {tab === 'pesanan' && (
+        <>
+        {ordersError && (
+          <div className="err" role="alert" style={{ marginBottom: 12 }}>
+            <div>{ordersError}</div>
+            <button className="btn ol sm" style={{ marginTop: 10 }} onClick={refreshOrders}>Coba Muat Ulang Pesanan</button>
+          </div>
+        )}
         <div className="card" style={{ overflow: 'auto' }}>
           <table>
             <thead><tr><th>Resi</th><th>Penerima & Kontak</th><th>Total</th><th>Status</th><th style={{ textAlign: 'right' }}>Aksi</th></tr></thead>
             <tbody>
-              {orders.length === 0 && <tr><td colSpan={5} className="mu" style={{ textAlign: 'center', padding: 40 }}>Belum ada pesanan masuk.</td></tr>}
+              {orders.length === 0 && !ordersError && <tr><td colSpan={5} className="mu" style={{ textAlign: 'center', padding: 40 }}>Belum ada pesanan masuk.</td></tr>}
               {orders.map((o) => (
                 <tr key={o.id}>
                   <td><div className="rcode">#{o.id}</div><div className="mu" style={{ fontSize: 12 }}>{o.date}</div></td>
@@ -225,6 +232,7 @@ export default function Admin() {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {modal && <ProductForm initial={modal === 'new' ? null : modal} onSave={save} onClose={() => setModal(null)} />}

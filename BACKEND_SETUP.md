@@ -37,8 +37,10 @@ Siapkan schema dan data awal Neon satu kali menggunakan connection string databa
 - `GET /api/bootstrap`: katalog dan ulasan publik.
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`: akun dan sesi.
 - `POST /api/orders`, `GET /api/orders/track/:id`: checkout dan pelacakan resi publik.
+- `GET /api/orders/mine`: riwayat pesanan milik pembeli yang sedang masuk.
+- `POST /api/orders/:id/confirm-received`: konfirmasi penerimaan paket oleh pemilik pesanan.
 - `GET /api/orders`, `PATCH /api/orders/:id`, `DELETE /api/orders/:id`: pengelolaan pesanan penjual.
 - `POST /api/reviews`: kirim ulasan.
 - `POST /api/products`, `PATCH /api/products/:id`, `DELETE /api/products/:id` dan `DELETE /api/reviews/:id`: pengelolaan katalog penjual.
 
-Checkout memvalidasi harga/varian dan mengurangi stok dalam satu transaksi database agar stok tidak dapat terjual melebihi jumlah tersedia.
+Checkout memvalidasi harga/varian dan mengurangi stok dalam satu transaksi database agar stok tidak dapat terjual melebihi jumlah tersedia. Riwayat perubahan status pesanan disimpan di `order_status_history`; jalankan ulang `npm run db:setup` untuk membuat tabel tersebut dan mengisi status awal bagi pesanan yang sudah ada.

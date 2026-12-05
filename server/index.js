@@ -69,7 +69,22 @@ async function loadOrder(id) {
      FROM order_items WHERE order_id = $1 ORDER BY id`,
     [id],
   )
-  return { ...order, lines: items.rows }
+  const history = await pool.query(
+    `SELECT id, status, note, created_at AS "createdAt"
+     FROM order_status_history WHERE order_id = $1 ORDER BY created_at, id`,
+    [id],
+  )
+  const trackingHistory = history.rows.map((event) => ({
+    ...event,
+    title: event.status === 'Diterima' ? 'Pesanan dikonfirmasi' :
+      event.status === 'Dikemas' ? 'Pesanan dikemas penjual' :
+        event.status === 'Dikirim' ? 'Paket dalam perjalanan' : 'Pesanan selesai',
+    date: new Intl.DateTimeFormat('id-ID', {
+      day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+      timeZone: 'Asia/Jakarta',
+    }).format(event.createdAt),
+  }))
+  return { ...order, lines: items.rows, trackingHistory }
 }
 
 function authenticate(req, res, next) {
@@ -85,6 +100,11 @@ function authenticate(req, res, next) {
 
 function sellerOnly(req, res, next) {
   if (req.auth?.role !== 'seller') return res.status(403).json({ error: 'Akses khusus penjual.' })
+  next()
+}
+
+function buyerOnly(req, res, next) {
+  if (req.auth?.role !== 'buyer') return res.status(403).json({ error: 'Akses khusus pembeli.' })
   next()
 }
 
@@ -123,8 +143,7 @@ app.post('/api/auth/register', async (req, res, next) => {
       [name.trim(), email.trim(), hash, phone, address, district, city],
     )
     const user = publicUser(rows[0])
-    const token = jwt.sign({ sub: String(user.id), role: user.role }, jwtSecret, { expiresIn: '7d' })
-    res.status(201).json({ user, token })
+    res.status(201).json({ user })
   } catch (error) {
     if (error.code === '23505') return res.status(409).json({ error: 'Email sudah terdaftar.' })
     next(error)
@@ -386,6 +405,10 @@ app.post('/api/orders', async (req, res, next) => {
         [id, line.productId, line.name, line.variant, line.price, line.qty],
       )
     }
+    await client.query(
+      `INSERT INTO order_status_history (order_id, status, note) VALUES ($1, 'Diterima', $2)`,
+      [id, 'Pesanan berhasil dibuat dan menunggu diproses.'],
+    )
     for (const [productId, qty] of quantities) {
       await client.query('UPDATE products SET stock=stock-$1, sold=sold+$1 WHERE id=$2', [qty, productId])
     }
@@ -409,6 +432,18 @@ app.get('/api/orders/track/:id', async (req, res, next) => {
   }
 })
 
+app.get('/api/orders/mine', authenticate, buyerOnly, async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      'SELECT id FROM orders WHERE buyer_id=$1 ORDER BY created_at DESC',
+      [req.auth.sub],
+    )
+    res.json({ orders: (await Promise.all(rows.map(({ id }) => loadOrder(id)))).filter(Boolean) })
+  } catch (error) {
+    next(error)
+  }
+})
+
 app.get('/api/orders', authenticate, sellerOnly, async (_req, res, next) => {
   try {
     const { rows } = await pool.query('SELECT id FROM orders ORDER BY created_at DESC')
@@ -418,18 +453,74 @@ app.get('/api/orders', authenticate, sellerOnly, async (_req, res, next) => {
   }
 })
 
+app.post('/api/orders/:id/confirm-received', authenticate, buyerOnly, async (req, res, next) => {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const { rows } = await client.query(
+      'SELECT status FROM orders WHERE id=$1 AND buyer_id=$2 FOR UPDATE',
+      [req.params.id, req.auth.sub],
+    )
+    const order = rows[0]
+    if (!order) {
+      await client.query('ROLLBACK')
+      return res.status(404).json({ error: 'Pesanan tidak ditemukan.' })
+    }
+    if (order.status !== 'Dikirim') {
+      await client.query('ROLLBACK')
+      return res.status(409).json({ error: 'Pesanan hanya dapat dikonfirmasi setelah dikirim.' })
+    }
+    await client.query('UPDATE orders SET status=$1 WHERE id=$2', ['Selesai', req.params.id])
+    await client.query(
+      `INSERT INTO order_status_history (order_id, status, note)
+       VALUES ($1, 'Selesai', 'Penerimaan paket dikonfirmasi oleh pembeli.')`,
+      [req.params.id],
+    )
+    await client.query('COMMIT')
+    res.json({ order: await loadOrder(req.params.id) })
+  } catch (error) {
+    await client.query('ROLLBACK')
+    next(error)
+  } finally {
+    client.release()
+  }
+})
+
 app.patch('/api/orders/:id', authenticate, sellerOnly, async (req, res, next) => {
+  const client = await pool.connect()
   try {
     const { status, courierName } = req.body || {}
     if (!allowedStatuses.includes(status)) return res.status(400).json({ error: 'Status pesanan tidak valid.' })
-    const { rows } = await pool.query(
-      `UPDATE orders SET status=$1, courier_name=$2 WHERE id=$3 RETURNING id`,
-      [status, typeof courierName === 'string' ? courierName : '', req.params.id],
+    await client.query('BEGIN')
+    const { rows: currentRows } = await client.query(
+      'SELECT status, courier_name AS "courierName" FROM orders WHERE id=$1 FOR UPDATE',
+      [req.params.id],
     )
-    if (!rows[0]) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' })
+    if (!currentRows[0]) {
+      await client.query('ROLLBACK')
+      return res.status(404).json({ error: 'Pesanan tidak ditemukan.' })
+    }
+    const nextCourierName = typeof courierName === 'string' ? courierName.trim() : currentRows[0].courierName
+    await client.query(
+      'UPDATE orders SET status=$1, courier_name=$2 WHERE id=$3',
+      [status, nextCourierName, req.params.id],
+    )
+    if (currentRows[0].status !== status) {
+      const note = status === 'Dikirim' && nextCourierName
+        ? `Paket diserahkan kepada kurir ${nextCourierName}.`
+        : `Status pesanan diperbarui menjadi ${status}.`
+      await client.query(
+        'INSERT INTO order_status_history (order_id, status, note) VALUES ($1,$2,$3)',
+        [req.params.id, status, note],
+      )
+    }
+    await client.query('COMMIT')
     res.json({ order: await loadOrder(req.params.id) })
   } catch (error) {
+    await client.query('ROLLBACK')
     next(error)
+  } finally {
+    client.release()
   }
 })
 

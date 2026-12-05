@@ -8,6 +8,16 @@ export const cartLineKey = (item) => JSON.stringify([String(item.productId), ite
 
 const CART_KEY = 'desantara_cart_v1'
 
+function getOrdersErrorMessage(error) {
+  if (error.status === 404) {
+    return 'Endpoint riwayat pesanan belum ditemukan. Restart backend, lalu coba muat ulang pesanan.'
+  }
+  if (error.status >= 500) {
+    return 'Server gagal memuat data pesanan. Pastikan migrasi database terbaru sudah dijalankan dengan npm run db:setup, lalu coba lagi.'
+  }
+  return error.message
+}
+
 function loadCart() {
   try {
     const raw = localStorage.getItem(CART_KEY)
@@ -26,6 +36,7 @@ export function StoreProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [ordersError, setOrdersError] = useState('')
 
   useEffect(() => {
     localStorage.setItem(CART_KEY, JSON.stringify(cart))
@@ -43,11 +54,18 @@ export function StoreProvider({ children }) {
           try {
             const session = await request('/auth/me')
             if (!active) return
-            if (session.user.role === 'seller') {
-              const result = await request('/orders')
-              if (active) setOrders(result.orders)
+            setUser(session.user)
+            if (session.user.role === 'seller' || session.user.role === 'buyer') {
+              try {
+                const result = await request(session.user.role === 'seller' ? '/orders' : '/orders/mine')
+                if (active) {
+                  setOrders(result.orders)
+                  setOrdersError('')
+                }
+              } catch (ordersLoadError) {
+                if (active) setOrdersError(getOrdersErrorMessage(ordersLoadError))
+              }
             }
-            if (active) setUser(session.user)
           } catch (sessionError) {
             if (sessionError.status === 401) clearToken()
             else throw sessionError
@@ -71,6 +89,7 @@ export function StoreProvider({ children }) {
     user,
     loading,
     error,
+    ordersError,
     cartCount: cart.reduce((total, item) => total + item.qty, 0),
 
     async login(email, password, role) {
@@ -80,18 +99,24 @@ export function StoreProvider({ children }) {
           body: JSON.stringify({ email, password, role }),
         })
         setToken(result.token)
-        if (result.user.role === 'seller') {
+        setUser(result.user)
+        setOrders([])
+        setOrdersError('')
+        if (result.user.role === 'buyer') {
+          try {
+            const orderResult = await request('/orders/mine')
+            setOrders(orderResult.orders)
+          } catch (ordersLoadError) {
+            setOrdersError(getOrdersErrorMessage(ordersLoadError))
+          }
+        } else if (result.user.role === 'seller') {
           try {
             const orderResult = await request('/orders')
             setOrders(orderResult.orders)
-          } catch (error) {
-            clearToken()
-            throw error
+          } catch (ordersLoadError) {
+            setOrdersError(getOrdersErrorMessage(ordersLoadError))
           }
-        } else {
-          setOrders([])
         }
-        setUser(result.user)
         return { ok: true, user: result.user }
       } catch (loginError) {
         return { ok: false, msg: loginError.message }
@@ -104,8 +129,6 @@ export function StoreProvider({ children }) {
           method: 'POST',
           body: JSON.stringify(data),
         })
-        setToken(result.token)
-        setUser(result.user)
         return { ok: true, user: result.user }
       } catch (registerError) {
         return { ok: false, msg: registerError.message }
@@ -132,6 +155,19 @@ export function StoreProvider({ children }) {
       clearToken()
       setUser(null)
       setOrders([])
+      setOrdersError('')
+    },
+
+    async refreshOrders() {
+      try {
+        const result = await request(user?.role === 'seller' ? '/orders' : '/orders/mine')
+        setOrders(result.orders)
+        setOrdersError('')
+        return true
+      } catch (refreshError) {
+        setOrdersError(getOrdersErrorMessage(refreshError))
+        return false
+      }
     },
 
     addToCart(product, variant, qty = 1) {
@@ -197,6 +233,32 @@ export function StoreProvider({ children }) {
       setOrders((current) => current.map((order) => order.id === id ? result.order : order))
     },
 
+    async confirmOrderReceived(id) {
+      const result = await request(`/orders/${encodeURIComponent(id)}/confirm-received`, { method: 'POST' })
+      setOrders((current) => current.map((order) => order.id === id ? result.order : order))
+      return result.order
+    },
+
+    async reorderOrder(order) {
+      const lines = order.lines.map((line) => {
+        const product = products.find((entry) => String(entry.id) === String(line.productId))
+        const variant = product?.variants.find((entry) => entry.label === line.variant)
+        if (!product || !variant) throw new Error(`${line.name} sudah tidak tersedia untuk dibeli lagi.`)
+        if (product.stock < line.qty) throw new Error(`Stok ${line.name} tidak mencukupi untuk jumlah pesanan sebelumnya.`)
+        return { product, variant, qty: line.qty }
+      })
+      setCart((current) => {
+        let next = current
+        lines.forEach(({ product, variant, qty }) => {
+          const index = next.findIndex((item) => item.productId === product.id && item.variant === variant.label)
+          next = index >= 0
+            ? next.map((item, i) => i === index ? { ...item, qty: item.qty + qty, image: product.image || item.image || '' } : item)
+            : [...next, { productId: product.id, name: product.name, variant: variant.label, price: variant.price, qty, image: product.image || '' }]
+        })
+        return next
+      })
+    },
+
     async deleteOrder(id) {
       await request(`/orders/${encodeURIComponent(id)}`, { method: 'DELETE' })
       setOrders((current) => current.filter((order) => order.id !== id))
@@ -235,7 +297,7 @@ export function StoreProvider({ children }) {
       await request(`/reviews/${encodeURIComponent(id)}`, { method: 'DELETE' })
       setReviews((current) => current.filter((review) => review.id !== id))
     },
-  }), [products, reviews, orders, cart, user, loading, error])
+  }), [products, reviews, orders, cart, user, loading, error, ordersError])
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
 }

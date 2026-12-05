@@ -13,6 +13,7 @@ import { Login, Register } from './pages/Auth.jsx'
 import Admin from './pages/Admin.jsx'
 import About from './pages/About.jsx'
 import AccountProfile from './pages/AccountProfile.jsx'
+import Tracking from './pages/Tracking.jsx'
 
 function SellerOnly({ children }) {
   const { user, loading } = useStore()
@@ -31,9 +32,10 @@ function SignedInOnly({ children }) {
 export default function App() {
   const { pathname } = useLocation()
   const { error, loading } = useStore()
+  const isBuyerServicePage = pathname === '/pesanan-saya' || pathname === '/lacak-pesanan'
   React.useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return (
-    <>
+    <div className={isBuyerServicePage ? 'buyer-service' : undefined}>
       <Navbar />
       {error && <div className="wrap err" role="alert">Backend belum dapat dimuat: {error}</div>}
       {loading && <div className="wrap mu" role="status">Menghubungkan ke server…</div>}
@@ -44,7 +46,8 @@ export default function App() {
         <Route path="/profil-umkm" element={<Profile />} />
         <Route path="/keranjang" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
-        <Route path="/lacak-pesanan" element={<Orders />} />
+        <Route path="/pesanan-saya" element={<Orders />} />
+        <Route path="/lacak-pesanan" element={<Tracking />} />
         <Route path="/tentang" element={<About />} />
         <Route path="/masuk" element={<Login />} />
         <Route path="/daftar" element={<Register />} />
@@ -53,6 +56,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Footer />
-    </>
+    </div>
   )
 }

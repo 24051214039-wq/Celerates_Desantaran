@@ -13,7 +13,7 @@ export default function About() {
           <li>Jelajahi <Link className="gtxt" to="/katalog">katalog</Link>, gunakan pencarian dan filter kategori, jenis produk, serta rentang harga.</li>
           <li>Pilih varian ukuran lalu pesan lewat WhatsApp atau tambahkan ke keranjang.</li>
           <li>Isi data pengiriman, pilih kurir dan metode pembayaran (QRIS/COD) untuk menerbitkan nomor resi <b>#PSD-xxxxx</b>.</li>
-          <li>Pantau status pesanan dari Diterima, Dikemas, Dikirim, hingga Selesai di menu <Link className="gtxt" to="/lacak-pesanan">Lacak Pesanan</Link>.</li>
+          <li>Pantau status pesanan dari Diterima, Dikemas, Dikirim, hingga Selesai di menu <Link className="gtxt" to="/pesanan-saya">Pesanan Saya</Link>.</li>
         </ol>
         <h3 style={{ margin: '24px 0 8px' }}>Kontak</h3>
         <p className="mu">Pusat Bantuan 081944916665 · WhatsApp +62 819-4491-6665 · halo@Desantara.id · Operasional 08:00 – 17:00 WIB</p>

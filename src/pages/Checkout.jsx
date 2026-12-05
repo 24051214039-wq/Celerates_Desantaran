@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import React, { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { cartLineKey, useStore } from '../store.jsx'
 import { rupiah } from '../data.js'
 import { CartProductImage } from '../components/ui.jsx'
@@ -11,19 +11,39 @@ const COURIERS = [
 ]
 
 export default function Checkout() {
-  const { cart, products, placeOrder, user } = useStore()
+  const { cart, products, placeOrder } = useStore()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const selectedKeys = new Set(searchParams.getAll('item'))
   const selectedItems = cart.filter((item) => selectedKeys.has(cartLineKey(item)))
-  const [form, setForm] = useState({ name: user?.name || '', phone: user?.phone || '', address: '', village: '', courier: 'kurir_desa', payment: 'QRIS' })
+  const [form, setForm] = useState({
+    name: user?.name || '',
+    phone: user?.phone || '',
+    address: user?.address || '',
+    village: [user?.district, user?.city].filter((value) => value?.trim()).join(', '),
+    courier: 'kurir_desa',
+    payment: 'QRIS',
+  })
   const [errors, setErrors] = useState({})
-  const [done, setDone] = useState(null)
   const [requestError, setRequestError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const orderSubmissionStarted = useRef(false)
 
   const subtotal = selectedItems.reduce((total, item) => total + item.price * item.qty, 0)
   const shippingFee = selectedItems.length ? COURIERS.find((courier) => courier.v === form.courier).fee : 0
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }))
+
+  useEffect(() => {
+    if (!user) return
+    const savedVillage = [user.district, user.city].filter((value) => value?.trim()).join(', ')
+    setForm((current) => ({
+      ...current,
+      name: current.name.trim() ? current.name : user.name || '',
+      phone: current.phone.trim() ? current.phone : user.phone || '',
+      address: current.address.trim() ? current.address : user.address || '',
+      village: current.village.trim() ? current.village : savedVillage,
+    }))
+  }, [user])
 
   const submit = async (event) => {
     event.preventDefault()
@@ -38,15 +58,18 @@ export default function Checkout() {
     try {
       setRequestError('')
       setSubmitting(true)
-      setDone(await placeOrder(form, selectedItems))
+      orderSubmissionStarted.current = true
+      await placeOrder(form, selectedItems)
+      navigate('/pesanan-saya', { replace: true })
     } catch (error) {
+      orderSubmissionStarted.current = false
       setRequestError(error.message)
     } finally {
       setSubmitting(false)
     }
   }
 
-  if (!selectedItems.length && !done && !submitting) return <Navigate to="/keranjang" replace />
+  if (!selectedItems.length && !submitting && !orderSubmissionStarted.current) return <Navigate to="/keranjang" replace />
 
   return (
     <main className="wrap page">
@@ -54,20 +77,8 @@ export default function Checkout() {
       <h1 style={{ fontSize: 32 }}>Checkout</h1>
       <p className="mu" style={{ marginBottom: 24 }}>Lengkapi alamat dan pilih pengiriman untuk menyelesaikan pesanan.</p>
 
-      {done ? (
-        <div className="card checkout-success">
-          <div className="ok" style={{ fontSize: 15, padding: 16 }}>
-            Pesanan berhasil dibuat. Resi <b>#{done.id}</b> · Total {rupiah(done.total)} ({done.payment}).
-          </div>
-          <div className="checkout-success-actions">
-            <Link className="btn pri" to={`/lacak-pesanan?resi=${encodeURIComponent(done.id)}`}>Lacak pesanan</Link>
-            <Link className="btn ol" to="/katalog">Lanjut belanja</Link>
-          </div>
-        </div>
-      ) : (
-        <>
-          {requestError && <div className="err" role="alert">{requestError}</div>}
-          <div className="checkout-layout">
+      {requestError && <div className="err" role="alert">{requestError}</div>}
+      <div className="checkout-layout">
             <form onSubmit={submit} className="card checkout-form-card">
               <h2 style={{ marginBottom: 18 }}>Alamat Pengiriman</h2>
               <div className="row2">
@@ -129,9 +140,7 @@ export default function Checkout() {
               </div>
               <Link className="gtxt checkout-back" to="/keranjang">Kembali ke keranjang</Link>
             </aside>
-          </div>
-        </>
-      )}
+      </div>
     </main>
   )
 }

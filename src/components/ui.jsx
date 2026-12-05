@@ -93,7 +93,7 @@ export function Navbar() {
     ['/', 'Beranda'],
     ['/katalog', 'Katalog'],
     ['/profil-umkm', 'Profil UMKM'],
-    ['/lacak-pesanan', 'Lacak Pesanan'],
+    ['/pesanan-saya', 'Pesanan Saya'],
     ['/tentang', 'Tentang Desa'],
   ]
   const closeMenus = () => {
@@ -155,7 +155,7 @@ export function Navbar() {
                     </div>
                     <Link to="/akun" onClick={closeMenus}>Edit Profil</Link>
                     {user.role === 'seller' && <Link to="/admin" onClick={closeMenus}>Dasbor Penjual</Link>}
-                    <Link to="/lacak-pesanan" onClick={closeMenus}>Pesanan Saya</Link>
+                    <Link to="/pesanan-saya" onClick={closeMenus}>Pesanan Saya</Link>
                     <button onClick={() => { closeMenus(); logout(); nav('/') }}>Keluar</button>
                   </>
                 ) : (
@@ -237,7 +237,7 @@ export function Footer() {
             <ul>
               <li><Link to="/katalog">Katalog Produk</Link></li>
               <li><Link to="/keranjang">Keranjang</Link></li>
-              <li><Link to="/lacak-pesanan">Riwayat Pesanan</Link></li>
+              <li><Link to="/pesanan-saya">Riwayat Pesanan</Link></li>
               <li><Link to="/lacak-pesanan">Lacak Pengiriman</Link></li>
               <li><Link to="/tentang">Panduan Belanja</Link></li>
             </ul>
