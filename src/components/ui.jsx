@@ -92,10 +92,10 @@ export function Navbar() {
   const links = [
     ['/', 'Beranda'],
     ['/katalog', 'Katalog'],
-    ['/profil-umkm', 'Profil UMKM'],
     ['/pesanan-saya', 'Pesanan Saya'],
-    ['/tentang', 'Tentang Desa'],
+    ['/tentang', 'Tentang Kami'],
   ]
+  if (user?.role === 'seller') links.splice(2, 0, ['/profil-umkm', 'Profil UMKM'])
   const closeMenus = () => {
     setSearchOpen(false)
     setAccountOpen(false)
@@ -220,7 +220,7 @@ export function Footer() {
           <div>
             <Logo />
             <p className="mu" style={{ marginTop: 14, fontSize: 13, maxWidth: 300 }}>
-              Pusat digital dan e-commerce produk UMKM desa. Menghubungkan potensi camilan khas Ibu Siti dan mitra UMKM desa langsung ke konsumen.
+              Pusat digital dan e-commerce produk UMKM desa di Sidoarjo. Menghubungkan produk dan karya usaha lokal dengan pelanggan di berbagai daerah.
             </p>
           </div>
           <div>

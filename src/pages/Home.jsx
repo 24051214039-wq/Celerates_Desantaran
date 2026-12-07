@@ -40,10 +40,10 @@ export default function Home() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari keripik, rengginang, tas anyaman..." />
             <button className="btn pri">Cari</button>
           </form>
-          <div className="popular">
+          <div className="popular" aria-label="Pencarian populer">
             <span>Sering dicari</span>
             {['Keripik Singkong', 'Rengginang', 'Keripik Tempe', 'Anyaman Pandan'].map((t) => (
-              <button key={t} onClick={() => nav('/katalog?q=' + encodeURIComponent(t.split(' ')[0]))}>{t}</button>
+              <button key={t} type="button" onClick={() => nav('/katalog?q=' + encodeURIComponent(t.split(' ')[0]))}>{t}</button>
             ))}
           </div>
         </div>
@@ -54,7 +54,47 @@ export default function Home() {
             <strong>8 pilihan UMKM</strong>
           </div>
         </div>
-        <div className="trust"><span>Produk hasil usaha warga</span><span>Dikemas dengan aman</span><span>Bisa dikirim lintas kota</span></div>
+        <div className="trust" aria-label="Keunggulan layanan">
+          <h2 className="trust-heading">Belanja Produk Desa dengan Nyaman</h2>
+          <div className="trust-gallery" aria-label="Produk UMKM Desa Kebonagung">
+            <img src="/images/umkm-produksi-keripik.jpeg" alt="Pengusaha UMKM sedang mengolah keripik" />
+            <img src="/images/umkm-pengrajin-sepatu.jpg" alt="Pengrajin sepatu membuat produk secara manual" />
+          </div>
+          <div className="trust-benefits">
+            <div className="trust-item">
+              <span className="trust-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M20 4c-8 0-14 4-14 11a5 5 0 0 0 5 5c7 0 9-6 9-16Z" /><path d="M4 20c3-5 7-8 12-11" /></svg>
+              </span>
+              <div className="trust-copy">
+                <b>Produk hasil usaha warga</b>
+                <span>Camilan dan kriya dibuat oleh UMKM lokal.</span>
+              </div>
+            </div>
+            <div className="trust-item">
+              <span className="trust-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Z" /><path d="m3 7 9 4 9-4M12 11v10M7.5 5l9 4" /></svg>
+              </span>
+              <div className="trust-copy">
+                <b>Dikemas dengan aman</b>
+                <span>Pesanan disiapkan rapi sebelum dikirim.</span>
+              </div>
+            </div>
+            <div className="trust-item">
+              <span className="trust-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z" /><circle cx="7.5" cy="18.5" r="1.5" /><circle cx="17.5" cy="18.5" r="1.5" /></svg>
+              </span>
+              <div className="trust-copy">
+                <b>Bisa dikirim lintas kota</b>
+                <span>Pilih produk favorit dan kirim ke alamat tujuan.</span>
+              </div>
+            </div>
+          </div>
+          <img
+            className="trust-feature-photo trust-feature-photo-weaving"
+            src="/images/umkm-pengrajin-anyaman.jpg"
+            alt="Kelompok pengrajin sedang membuat kerajinan anyaman"
+          />
+        </div>
       </section>
 
       <section className="sec">
