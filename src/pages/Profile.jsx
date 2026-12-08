@@ -1,11 +1,13 @@
-import React from 'react'
-import { Link } from 'react-router-dom'
+import React, { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { useStore } from '../store.jsx'
+import { request } from '../api.js'
 import { STORE } from '../data.js'
 import { ProductCard, MapEmbed, Toast, useToast } from '../components/ui.jsx'
 
 export default function Profile() {
   const { products } = useStore()
+  const storeProducts = products.filter((product) => product.store === STORE.name)
   const [toast, show] = useToast()
   const mapRef = React.useRef(null)
   return (
@@ -25,7 +27,7 @@ export default function Profile() {
           <div className="statrow">
             <div className="stat g"><b>{STORE.rating}</b><span className="mu">Rating toko</span></div>
             <div className="stat"><b>{STORE.sold}</b><span className="mu">Produk terjual</span></div>
-            <div className="stat"><b>{products.length}</b><span className="mu">Produk aktif</span></div>
+            <div className="stat"><b>{storeProducts.length}</b><span className="mu">Produk aktif</span></div>
           </div>
           <div style={{ display: 'flex', gap: 12 }}>
             <a className="btn pri" style={{ flex: 1 }} target="_blank" rel="noreferrer" href={`https://wa.me/${STORE.wa}`}>Hubungi via WhatsApp</a>
@@ -56,9 +58,57 @@ export default function Profile() {
 
       <section className="sec">
         <h2 style={{ fontSize: 24, marginBottom: 20 }}>Katalog Toko</h2>
-        <div className="grid4">{products.map((p) => <ProductCard key={p.id} p={p} onAdd={(_, m) => show(m || 'Ditambahkan ke keranjang')} />)}</div>
+        <div className="grid4">{storeProducts.map((p) => <ProductCard key={p.id} p={p} onAdd={(_, m) => show(m || 'Ditambahkan ke keranjang')} />)}</div>
       </section>
       <Toast msg={toast} />
     </div>
+  )
+}
+
+export function SellerProfile() {
+  const { sellerId } = useParams()
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [toast, show] = useToast()
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError('')
+    request(`/stores/${encodeURIComponent(sellerId)}`)
+      .then((result) => { if (active) setData(result) })
+      .catch((loadError) => { if (active) setError(loadError.message) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [sellerId])
+
+  if (loading) return <main className="wrap page"><p className="mu">Memuat profil toko…</p></main>
+  if (error || !data) return <main className="wrap page"><div className="err" role="alert">{error || 'Toko tidak ditemukan.'}</div><Link className="btn ol" to="/katalog">Kembali ke katalog</Link></main>
+
+  const { store, products } = data
+  const location = [store.district, store.city].filter(Boolean).join(', ')
+  const whatsapp = store.phone.replace(/\D/g, '').replace(/^0/, '62')
+  return (
+    <main className="wrap page">
+      <div className="crumb"><Link to="/">Beranda</Link>/<Link to="/katalog">Katalog</Link>/<b>{store.storeName}</b></div>
+      <section className="card" style={{ display: 'grid', gridTemplateColumns: '80px minmax(0,1fr)', gap: 20, padding: 24 }}>
+        <div className="ph" style={{ width: 72, height: 72, display: 'grid', placeItems: 'center' }}>{store.storeName.slice(0, 1).toUpperCase()}</div>
+        <div>
+          <span className="pill y">UMKM</span>
+          <h1 style={{ fontSize: 32, margin: '8px 0 4px' }}>{store.storeName}</h1>
+          <p className="mu">Pemilik: {store.owner}{location ? ` · ${location}` : ''}</p>
+          {store.address && <p className="mu" style={{ marginTop: 8 }}>{store.address}</p>}
+          {whatsapp && <a className="btn pri sm" style={{ marginTop: 12 }} target="_blank" rel="noreferrer" href={`https://wa.me/${whatsapp}`}>Hubungi UMKM</a>}
+        </div>
+      </section>
+      <section className="sec">
+        <div className="sec-h"><div><div className="eyebrow">Etalase UMKM</div><h2>Produk dari {store.storeName}</h2></div></div>
+        {products.length
+          ? <div className="grid4">{products.map((product) => <ProductCard key={product.id} p={product} onAdd={(_, message) => show(message || 'Ditambahkan ke keranjang')} />)}</div>
+          : <p className="mu">Toko ini belum memiliki produk.</p>}
+      </section>
+      <Toast msg={toast} />
+    </main>
   )
 }

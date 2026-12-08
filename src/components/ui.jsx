@@ -56,7 +56,7 @@ export function ProductCard({ p, onAdd }) {
   return (
     <div className="card pcard" style={{ cursor: 'pointer' }} onClick={() => nav('/produk/' + p.id)}>
       <ProductImage p={p}>
-        <span className="loc">Desa Kebonagung, Sidoarjo</span>
+        <span className="loc">{p.sellerLocation || 'UMKM Lokal'}</span>
       </ProductImage>
       <div className="pbody">
         <span className="st">{p.store}</span>
@@ -89,13 +89,7 @@ export function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const links = [
-    ['/', 'Beranda'],
-    ['/katalog', 'Katalog'],
-    ['/pesanan-saya', 'Pesanan Saya'],
-    ['/tentang', 'Tentang Kami'],
-  ]
-  if (user?.role === 'seller') links.splice(2, 0, ['/profil-umkm', 'Profil UMKM'])
+  const links = [['/', 'Beranda'], ['/katalog', 'Katalog'], ['/pesanan-saya', 'Pesanan Saya'], ['/tentang', 'Tentang Kami']]
   const closeMenus = () => {
     setSearchOpen(false)
     setAccountOpen(false)
@@ -106,63 +100,42 @@ export function Navbar() {
     closeMenus()
     nav('/katalog?q=' + encodeURIComponent(q))
   }
-
   return (
     <header className="nav">
       <div className="wrap nav-top">
         <Logo />
+        <nav className="nav-inline-links" aria-label="Navigasi utama">
+          {links.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'on' : '')}>{label}</NavLink>)}
+          <Link to="/daftar?role=seller">Buka Toko</Link>
+        </nav>
         <div className="nav-actions">
           <div className="nav-action-wrap">
-            <button
-              className="nav-action-button"
-              onClick={() => { setSearchOpen((open) => !open); setAccountOpen(false) }}
-              aria-expanded={searchOpen}
-              aria-controls="nav-search-menu"
-              aria-label={searchOpen ? 'Tutup pencarian' : 'Cari produk'}
-            >
+            <button className="nav-action-button" onClick={() => { setSearchOpen((open) => !open); setAccountOpen(false) }} aria-label={searchOpen ? 'Tutup pencarian' : 'Cari produk'}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.5 4.5" /></svg>
             </button>
             {searchOpen && (
-              <form className="nav-search-popover" id="nav-search-menu" onSubmit={search}>
-                <input
-                  autoFocus
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Cari produk desa..."
-                  aria-label="Cari produk"
-                />
+              <form className="nav-search-popover" onSubmit={search}>
+                <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari produk desa..." aria-label="Cari produk" />
                 <button className="btn pri" type="submit">Cari</button>
               </form>
             )}
           </div>
           <div className="nav-account">
-            <button
-              className="nav-action-button"
-              onClick={() => setAccountOpen((open) => !open)}
-              aria-expanded={accountOpen}
-              aria-controls="nav-account-menu"
-              aria-label={user ? `Menu akun: ${user.name}` : 'Masuk atau daftar'}
-            >
+            <button className="nav-action-button" onClick={() => setAccountOpen((open) => !open)} aria-label={user ? `Menu akun: ${user.name}` : 'Masuk atau daftar'}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3" /><path d="M5.5 20v-1.3a6.5 6.5 0 0 1 13 0V20z" /></svg>
             </button>
             {accountOpen && (
-              <div className="card nav-dropdown nav-account-menu" id="nav-account-menu">
+              <div className="card nav-dropdown nav-account-menu">
                 {user ? (
                   <>
-                    <div className="nav-dropdown-heading">
-                      <b>{user.name}</b>
-                      <small>{user.role === 'seller' ? 'Penjual' : 'Pembeli'}</small>
-                    </div>
+                    <div className="nav-dropdown-heading"><b>{user.name}</b><small>{user.role === 'seller' ? 'Penjual' : 'Pembeli'}</small></div>
                     <Link to="/akun" onClick={closeMenus}>Edit Profil</Link>
                     {user.role === 'seller' && <Link to="/admin" onClick={closeMenus}>Dasbor Penjual</Link>}
                     <Link to="/pesanan-saya" onClick={closeMenus}>Pesanan Saya</Link>
                     <button onClick={() => { closeMenus(); logout(); nav('/') }}>Keluar</button>
                   </>
                 ) : (
-                  <>
-                    <Link to="/masuk" onClick={closeMenus}>Masuk</Link>
-                    <Link to="/daftar" onClick={closeMenus}>Daftar</Link>
-                  </>
+                  <><Link to="/masuk" onClick={closeMenus}>Masuk</Link><Link to="/daftar" onClick={closeMenus}>Daftar</Link></>
                 )}
               </div>
             )}
@@ -171,41 +144,18 @@ export function Navbar() {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6M10 21h.01M18 21h.01" /></svg>
             {cartCount > 0 && <span className="badge-n">{cartCount}</span>}
           </Link>
-          <button
-            className="nav-mobile-toggle"
-            onClick={() => { setMobileOpen((open) => !open); setAccountOpen(false); setSearchOpen(false) }}
-            aria-expanded={mobileOpen}
-            aria-controls="nav-mobile-menu"
-            aria-label={mobileOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-          >
+          <button className="nav-mobile-toggle" onClick={() => { setMobileOpen((open) => !open); setAccountOpen(false); setSearchOpen(false) }} aria-label={mobileOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}>
             <span aria-hidden="true"><i /><i /><i /></span>
           </button>
         </div>
       </div>
-      <nav className="nav-bottom" aria-label="Navigasi utama">
-        <div className="wrap nav-links">
-          {links.map(([to, label]) => (
-            <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'on' : '')}>
-              {label}
-            </NavLink>
-          ))}
-          <Link to="/daftar?role=seller" onClick={closeMenus}>Buka Toko</Link>
-        </div>
-      </nav>
       {mobileOpen && (
-        <div className="nav-mobile-panel" id="nav-mobile-menu">
+        <div className="nav-mobile-panel">
           <form className="nav-mobile-search" onSubmit={search}>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari produk..." aria-label="Cari produk" />
             <button className="btn pri" type="submit">Cari</button>
           </form>
-          <nav className="nav-mobile-links" aria-label="Navigasi utama">
-            {links.map(([to, label]) => (
-              <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'on' : '')} onClick={closeMenus}>
-                {label}
-              </NavLink>
-            ))}
-            <Link to="/daftar?role=seller" onClick={closeMenus}>Buka Toko</Link>
-          </nav>
+          <nav className="nav-mobile-links">{links.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} onClick={closeMenus} className={({ isActive }) => (isActive ? 'on' : '')}>{label}</NavLink>)}<Link to="/daftar?role=seller" onClick={closeMenus}>Buka Toko</Link></nav>
         </div>
       )}
     </header>
@@ -220,7 +170,7 @@ export function Footer() {
           <div>
             <Logo />
             <p className="mu" style={{ marginTop: 14, fontSize: 13, maxWidth: 300 }}>
-              Pusat digital dan e-commerce produk UMKM desa di Sidoarjo. Menghubungkan produk dan karya usaha lokal dengan pelanggan di berbagai daerah.
+              Pusat digital dan e-commerce produk UMKM desa. Menghubungkan potensi camilan khas Ibu Siti dan mitra UMKM desa langsung ke konsumen.
             </p>
           </div>
           <div>
@@ -236,8 +186,7 @@ export function Footer() {
             <h4>Layanan Pembeli</h4>
             <ul>
               <li><Link to="/katalog">Katalog Produk</Link></li>
-              <li><Link to="/keranjang">Keranjang</Link></li>
-              <li><Link to="/pesanan-saya">Riwayat Pesanan</Link></li>
+              <li><Link to="/lacak-pesanan">Riwayat Pesanan</Link></li>
               <li><Link to="/lacak-pesanan">Lacak Pengiriman</Link></li>
               <li><Link to="/tentang">Panduan Belanja</Link></li>
             </ul>

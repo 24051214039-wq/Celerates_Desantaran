@@ -73,6 +73,7 @@ export default function Cart() {
                   <CartProductImage item={item} products={products} />
                   <div className="cart-item-info">
                     <b>{item.name}</b>
+                    <span className="mu">{products.find((product) => String(product.id) === String(item.productId))?.store || 'UMKM Lokal'}</span>
                     <span className="mu">Varian {item.variant}</span>
                     <b className="cart-item-price">{rupiah(item.price)}</b>
                   </div>

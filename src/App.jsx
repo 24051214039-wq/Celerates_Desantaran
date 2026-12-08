@@ -5,7 +5,7 @@ import { useStore } from './store.jsx'
 import Home from './pages/Home.jsx'
 import Catalog from './pages/Catalog.jsx'
 import ProductDetail from './pages/ProductDetail.jsx'
-import Profile from './pages/Profile.jsx'
+import Profile, { SellerProfile } from './pages/Profile.jsx'
 import Orders from './pages/Orders.jsx'
 import Cart from './pages/Cart.jsx'
 import Checkout from './pages/Checkout.jsx'
@@ -33,10 +33,11 @@ export default function App() {
   const { pathname } = useLocation()
   const { error, loading } = useStore()
   const isBuyerServicePage = pathname === '/pesanan-saya' || pathname === '/lacak-pesanan'
+  const isAdmin = pathname === '/admin'
   React.useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return (
     <div className={isBuyerServicePage ? 'buyer-service' : undefined}>
-      <Navbar />
+      {!isAdmin && <Navbar />}
       {error && <div className="wrap err" role="alert">Backend belum dapat dimuat: {error}</div>}
       {loading && <div className="wrap mu" role="status">Menghubungkan ke server…</div>}
       <Routes>
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/katalog" element={<Catalog />} />
         <Route path="/produk/:id" element={<ProductDetail />} />
         <Route path="/profil-umkm" element={<Profile />} />
+        <Route path="/profil-umkm/:sellerId" element={<SellerProfile />} />
         <Route path="/keranjang" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/pesanan-saya" element={<Orders />} />
@@ -55,7 +57,7 @@ export default function App() {
         <Route path="/admin" element={<SellerOnly><Admin /></SellerOnly>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <Footer />
+      {!isAdmin && <Footer />}
     </div>
   )
 }

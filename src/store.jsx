@@ -30,6 +30,7 @@ function loadCart() {
 
 export function StoreProvider({ children }) {
   const [products, setProducts] = useState(SEED_PRODUCTS)
+  const [sellerProducts, setSellerProducts] = useState([])
   const [reviews, setReviews] = useState(SEED_REVIEWS)
   const [orders, setOrders] = useState([])
   const [cart, setCart] = useState(loadCart)
@@ -37,6 +38,7 @@ export function StoreProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [ordersError, setOrdersError] = useState('')
+  const [sellerProductsError, setSellerProductsError] = useState('')
 
   useEffect(() => {
     localStorage.setItem(CART_KEY, JSON.stringify(cart))
@@ -56,6 +58,17 @@ export function StoreProvider({ children }) {
             if (!active) return
             setUser(session.user)
             if (session.user.role === 'seller' || session.user.role === 'buyer') {
+              if (session.user.role === 'seller') {
+                try {
+                  const sellerProductResult = await request('/products/mine')
+                  if (active) {
+                    setSellerProducts(sellerProductResult.products)
+                    setSellerProductsError('')
+                  }
+                } catch (sellerProductLoadError) {
+                  if (active) setSellerProductsError(sellerProductLoadError.message)
+                }
+              }
               try {
                 const result = await request(session.user.role === 'seller' ? '/orders' : '/orders/mine')
                 if (active) {
@@ -83,6 +96,7 @@ export function StoreProvider({ children }) {
 
   const api = useMemo(() => ({
     products,
+    sellerProducts,
     reviews,
     orders,
     cart,
@@ -90,6 +104,7 @@ export function StoreProvider({ children }) {
     loading,
     error,
     ordersError,
+    sellerProductsError,
     cartCount: cart.reduce((total, item) => total + item.qty, 0),
 
     async login(email, password, role) {
@@ -102,6 +117,16 @@ export function StoreProvider({ children }) {
         setUser(result.user)
         setOrders([])
         setOrdersError('')
+        setSellerProducts([])
+        setSellerProductsError('')
+        if (result.user.role === 'seller') {
+          try {
+            const sellerProductResult = await request('/products/mine')
+            setSellerProducts(sellerProductResult.products)
+          } catch (sellerProductLoadError) {
+            setSellerProductsError(sellerProductLoadError.message)
+          }
+        }
         if (result.user.role === 'buyer') {
           try {
             const orderResult = await request('/orders/mine')
@@ -129,6 +154,26 @@ export function StoreProvider({ children }) {
           method: 'POST',
           body: JSON.stringify(data),
         })
+        setToken(result.token)
+        setUser(result.user)
+        setOrders([])
+        setSellerProducts([])
+        setOrdersError('')
+        setSellerProductsError('')
+        if (result.user.role === 'seller') {
+          try {
+            const sellerProductResult = await request('/products/mine')
+            setSellerProducts(sellerProductResult.products)
+          } catch (workspaceError) {
+            setSellerProductsError(workspaceError.message)
+          }
+          try {
+            const orderResult = await request('/orders')
+            setOrders(orderResult.orders)
+          } catch (workspaceError) {
+            setOrdersError(getOrdersErrorMessage(workspaceError))
+          }
+        }
         return { ok: true, user: result.user }
       } catch (registerError) {
         return { ok: false, msg: registerError.message }
@@ -155,7 +200,9 @@ export function StoreProvider({ children }) {
       clearToken()
       setUser(null)
       setOrders([])
+      setSellerProducts([])
       setOrdersError('')
+      setSellerProductsError('')
     },
 
     async refreshOrders() {
@@ -270,6 +317,7 @@ export function StoreProvider({ children }) {
         body: JSON.stringify(product),
       })
       setProducts((current) => [...current, result.product])
+      setSellerProducts((current) => [...current, result.product])
     },
 
     async updateProduct(id, patch) {
@@ -278,11 +326,13 @@ export function StoreProvider({ children }) {
         body: JSON.stringify(patch),
       })
       setProducts((current) => current.map((product) => product.id === id ? result.product : product))
+      setSellerProducts((current) => current.map((product) => product.id === id ? result.product : product))
     },
 
     async deleteProduct(id) {
       await request(`/products/${encodeURIComponent(id)}`, { method: 'DELETE' })
       setProducts((current) => current.filter((product) => product.id !== id))
+      setSellerProducts((current) => current.filter((product) => product.id !== id))
     },
 
     async addReview(productId, review) {
@@ -297,7 +347,7 @@ export function StoreProvider({ children }) {
       await request(`/reviews/${encodeURIComponent(id)}`, { method: 'DELETE' })
       setReviews((current) => current.filter((review) => review.id !== id))
     },
-  }), [products, reviews, orders, cart, user, loading, error, ordersError])
+  }), [products, sellerProducts, reviews, orders, cart, user, loading, error, ordersError, sellerProductsError])
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
 }

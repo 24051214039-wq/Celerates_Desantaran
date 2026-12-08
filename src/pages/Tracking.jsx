@@ -5,6 +5,12 @@ import { rupiah } from '../data.js'
 import { CartProductImage } from '../components/ui.jsx'
 
 const STEPS = ['Diterima', 'Dikemas', 'Dikirim', 'Selesai']
+const STEP_LABELS = {
+  Diterima: 'Pesanan Diterima',
+  Dikemas: 'Dikemas Penjual',
+  Dikirim: 'Dalam Pengiriman',
+  Selesai: 'Pesanan Tiba',
+}
 
 export default function Tracking() {
   const { findOrder, products, confirmOrderReceived } = useStore()
@@ -92,14 +98,19 @@ export default function Tracking() {
               </div>
               <div className="tracking-state">
                 <span className={`order-status ${result.status === 'Selesai' ? 'complete' : 'shipped'}`}>{result.status === 'Dikirim' ? 'Dalam Pengiriman' : result.status}</span>
-                <b>{result.status === 'Dikirim' ? 'Estimasi tiba mengikuti jadwal kurir' : result.status === 'Selesai' ? 'Pesanan telah diterima' : 'Menunggu proses pengiriman'}</b>
+                <b>
+                  {result.status === 'Diterima' ? 'Pesanan telah dikonfirmasi penjual'
+                    : result.status === 'Dikemas' ? 'Penjual sedang menyiapkan pesanan'
+                      : result.status === 'Dikirim' ? 'Estimasi tiba mengikuti jadwal kurir'
+                        : 'Pesanan telah diterima'}
+                </b>
               </div>
             </div>
             <div className="tracking-steps">
               {STEPS.map((step, index) => (
-                <div key={step} className={index <= currentStep ? 'on' : ''}>
+                <div key={step} className={index <= currentStep ? 'on' : ''} aria-current={index === currentStep ? 'step' : undefined}>
                   <i aria-hidden="true">{index < currentStep ? '✓' : index + 1}</i>
-                  <b>{step === 'Diterima' ? 'Pesanan Dibuat' : step === 'Dikemas' ? 'Dikemas Penjual' : step === 'Dikirim' ? 'Dalam Pengiriman' : 'Pesanan Tiba'}</b>
+                  <b>{STEP_LABELS[step]}</b>
                   <span>{result.trackingHistory?.find((event) => event.status === step)?.date || (index <= currentStep ? result.date : 'Menunggu konfirmasi')}</span>
                 </div>
               ))}

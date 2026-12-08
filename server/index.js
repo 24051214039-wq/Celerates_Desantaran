@@ -34,6 +34,7 @@ const publicUser = (row) => ({
   address: row.address,
   district: row.district,
   city: row.city,
+  storeName: row.store_name || '',
 })
 
 function validProductInput(product) {
@@ -47,15 +48,19 @@ function validProductInput(product) {
       Number(variant.price) > 0)
 }
 
-const productSelect = `SELECT id, name, store, category, type, unit, pirt, image, color, price,
-  old_price AS "oldPrice", stock, featured, tag, rating::float, review_count AS reviews,
-  sold, description AS "desc", variants FROM products`
+const productSelect = `SELECT p.id, p.name, p.store, p.category, p.type, p.unit, p.pirt, p.image, p.color, p.price,
+  p.old_price AS "oldPrice", p.stock, p.featured, p.tag, p.rating::float, p.review_count AS reviews,
+  p.sold, p.description AS "desc", p.variants, p.seller_id AS "sellerId",
+  COALESCE(NULLIF(u.district, ''), NULLIF(u.city, ''), 'UMKM Lokal') AS "sellerLocation",
+  u.phone AS "sellerPhone"
+  FROM products p LEFT JOIN users u ON u.id = p.seller_id`
 
 async function loadOrder(id) {
   const { rows } = await pool.query(
-    `SELECT id, created_at, recipient_name AS name, phone, address, items, payment, courier,
-       courier_name AS "courierName", shipping_fee AS "shippingFee", total, status
-     FROM orders WHERE id = $1`,
+    `SELECT o.id, o.created_at, o.seller_id AS "sellerId", u.store_name AS "sellerName",
+       o.recipient_name AS name, o.phone, o.address, o.items, o.payment, o.courier,
+       o.courier_name AS "courierName", o.shipping_fee AS "shippingFee", o.total, o.status
+     FROM orders o LEFT JOIN users u ON u.id=o.seller_id WHERE o.id = $1`,
     [id],
   )
   if (!rows[0]) return null
@@ -113,7 +118,7 @@ app.get('/api/health', (_req, res) => res.json({ ok: true }))
 app.get('/api/bootstrap', async (_req, res, next) => {
   try {
     const [products, reviews] = await Promise.all([
-      pool.query(`${productSelect} ORDER BY id`),
+      pool.query(`${productSelect} ORDER BY p.id`),
       pool.query(
         `SELECT id, product_id AS "productId", name, rating, date, text
          FROM reviews ORDER BY created_at DESC, id DESC`,
@@ -125,25 +130,52 @@ app.get('/api/bootstrap', async (_req, res, next) => {
   }
 })
 
+app.get('/api/products/mine', authenticate, sellerOnly, async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(`${productSelect} WHERE p.seller_id=$1 ORDER BY p.id`, [req.auth.sub])
+    res.json({ products: rows })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.get('/api/stores/:id', async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, name AS owner, store_name AS "storeName", phone, address, district, city
+       FROM users WHERE id=$1 AND role='seller'`,
+      [req.params.id],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'Toko tidak ditemukan.' })
+    const products = await pool.query(`${productSelect} WHERE p.seller_id=$1 ORDER BY p.id`, [req.params.id])
+    res.json({ store: rows[0], products: products.rows })
+  } catch (error) {
+    next(error)
+  }
+})
+
 app.post('/api/auth/register', async (req, res, next) => {
   try {
-    const { name, email, password, phone = '', address = '', district = '', city = '' } = req.body || {}
+    const { name, email, password, phone = '', address = '', district = '', city = '', role = 'buyer' } = req.body || {}
+    const storeName = typeof req.body?.storeName === 'string' ? req.body.storeName.trim() : ''
     if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' ||
-        !email.trim() || typeof password !== 'string' || password.length < 6) {
+        !email.trim() || typeof password !== 'string' || password.length < 6 ||
+        !['buyer', 'seller'].includes(role)) {
       return res.status(400).json({ error: 'Nama, email, dan password minimal 6 karakter wajib diisi.' })
     }
-    if (req.body?.role === 'seller') {
-      return res.status(403).json({ error: 'Akun penjual harus dibuat oleh administrator melalui proses setup.' })
+    if (role === 'seller' && (!storeName || storeName.length > 120)) {
+      return res.status(400).json({ error: 'Nama UMKM wajib diisi dan maksimal 120 karakter.' })
     }
     const hash = await bcrypt.hash(password, 12)
     const { rows } = await pool.query(
-      `INSERT INTO users (name, email, password_hash, phone, address, district, city)
-       VALUES ($1, LOWER($2), $3, $4, $5, $6, $7)
-       RETURNING id, name, email, role, phone, address, district, city`,
-      [name.trim(), email.trim(), hash, phone, address, district, city],
+      `INSERT INTO users (name, email, password_hash, role, phone, address, district, city, store_name)
+       VALUES ($1, LOWER($2), $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id, name, email, role, phone, address, district, city, store_name`,
+      [name.trim(), email.trim(), hash, role, phone, address, district, city, role === 'seller' ? storeName : ''],
     )
     const user = publicUser(rows[0])
-    res.status(201).json({ user })
+    const token = jwt.sign({ sub: String(user.id), role: user.role }, jwtSecret, { expiresIn: '7d' })
+    res.status(201).json({ user, token })
   } catch (error) {
     if (error.code === '23505') return res.status(409).json({ error: 'Email sudah terdaftar.' })
     next(error)
@@ -172,7 +204,7 @@ app.post('/api/auth/login', async (req, res, next) => {
 app.get('/api/auth/me', authenticate, async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, name, email, role, phone, address, district, city FROM users WHERE id = $1`,
+      `SELECT id, name, email, role, phone, address, district, city, store_name FROM users WHERE id = $1`,
       [req.auth.sub],
     )
     if (!rows[0]) return res.status(401).json({ error: 'Akun tidak ditemukan.' })
@@ -245,7 +277,7 @@ app.patch('/api/auth/me', authenticate, async (req, res, next) => {
     const { rows } = await pool.query(
       `UPDATE users SET name=$1, email=$2, phone=$3, address=$4, district=$5, city=$6
        WHERE id=$7
-       RETURNING id, name, email, role, phone, address, district, city`,
+       RETURNING id, name, email, role, phone, address, district, city, store_name`,
       [values.name, values.email, values.phone, values.address, values.district, values.city, req.auth.sub],
     )
     if (!rows[0]) return res.status(404).json({ error: 'Akun tidak ditemukan.' })
@@ -265,19 +297,18 @@ app.post('/api/products', authenticate, sellerOnly, async (req, res, next) => {
     const { rows } = await pool.query(
       `INSERT INTO products
        (name, store, category, type, unit, pirt, image, color, price, old_price, stock,
-        featured, tag, rating, review_count, sold, description, variants)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,0,0,0,$14,$15)
-       RETURNING id, name, store, category, type, unit, pirt, image, color, price,
-        old_price AS "oldPrice", stock, featured, tag, rating::float,
-        review_count AS reviews, sold, description AS "desc", variants`,
+        featured, tag, rating, review_count, sold, description, variants, seller_id)
+       VALUES ($1,(SELECT store_name FROM users WHERE id=$15),$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,0,0,0,$13,$14,$15)
+       RETURNING id`,
       [
-        p.name.trim(), p.store || '', p.category || '', p.type || '', p.unit || '', p.pirt || '',
+        p.name.trim(), p.category || '', p.type || '', p.unit || '', p.pirt || '',
         p.image || '', p.color || '#e2e8f0', Number(p.price), Number(p.oldPrice) || 0,
         Number(p.stock), Boolean(p.featured), p.tag || '', p.desc || '',
-        JSON.stringify(Array.isArray(p.variants) ? p.variants : []),
+        JSON.stringify(Array.isArray(p.variants) ? p.variants : []), req.auth.sub,
       ],
     )
-    res.status(201).json({ product: rows[0] })
+    const product = await pool.query(`${productSelect} WHERE p.id=$1`, [rows[0].id])
+    res.status(201).json({ product: product.rows[0] })
   } catch (error) {
     next(error)
   }
@@ -290,22 +321,21 @@ app.patch('/api/products/:id', authenticate, sellerOnly, async (req, res, next) 
       return res.status(400).json({ error: 'Nama, harga, stok, dan varian produk harus valid.' })
     }
     const { rows } = await pool.query(
-      `UPDATE products SET name=$1, store=$2, category=$3, type=$4, unit=$5, pirt=$6,
-       image=$7, color=$8, price=$9, old_price=$10, stock=$11, featured=$12, tag=$13,
-       description=$14, variants=$15
-       WHERE id=$16
-       RETURNING id, name, store, category, type, unit, pirt, image, color, price,
-        old_price AS "oldPrice", stock, featured, tag, rating::float,
-        review_count AS reviews, sold, description AS "desc", variants`,
+      `UPDATE products SET name=$1, store=(SELECT store_name FROM users WHERE id=$16),
+       category=$2, type=$3, unit=$4, pirt=$5, image=$6, color=$7, price=$8,
+       old_price=$9, stock=$10, featured=$11, tag=$12, description=$13, variants=$14
+       WHERE id=$15 AND seller_id=$16
+       RETURNING id`,
       [
-        p.name?.trim(), p.store || '', p.category || '', p.type || '', p.unit || '', p.pirt || '',
+        p.name?.trim(), p.category || '', p.type || '', p.unit || '', p.pirt || '',
         p.image || '', p.color || '#e2e8f0', Number(p.price), Number(p.oldPrice) || 0,
         Number(p.stock), Boolean(p.featured), p.tag || '', p.desc || '',
-        JSON.stringify(Array.isArray(p.variants) ? p.variants : []), req.params.id,
+        JSON.stringify(Array.isArray(p.variants) ? p.variants : []), req.params.id, req.auth.sub,
       ],
     )
     if (!rows[0]) return res.status(404).json({ error: 'Produk tidak ditemukan.' })
-    res.json({ product: rows[0] })
+    const product = await pool.query(`${productSelect} WHERE p.id=$1`, [rows[0].id])
+    res.json({ product: product.rows[0] })
   } catch (error) {
     next(error)
   }
@@ -313,7 +343,7 @@ app.patch('/api/products/:id', authenticate, sellerOnly, async (req, res, next) 
 
 app.delete('/api/products/:id', authenticate, sellerOnly, async (req, res, next) => {
   try {
-    const result = await pool.query('DELETE FROM products WHERE id=$1', [req.params.id])
+    const result = await pool.query('DELETE FROM products WHERE id=$1 AND seller_id=$2', [req.params.id, req.auth.sub])
     if (!result.rowCount) return res.status(404).json({ error: 'Produk tidak ditemukan.' })
     res.sendStatus(204)
   } catch (error) {
@@ -345,7 +375,7 @@ app.post('/api/orders', async (req, res, next) => {
     const productRows = new Map()
     for (const [productId, qty] of [...quantities].sort(([a], [b]) => a - b)) {
       const { rows } = await client.query(
-        `SELECT id, name, price, stock, sold, variants FROM products WHERE id=$1 FOR UPDATE`,
+        `SELECT id, name, price, stock, sold, variants, seller_id FROM products WHERE id=$1 FOR UPDATE`,
         [productId],
       )
       const product = rows[0]
@@ -355,6 +385,17 @@ app.post('/api/orders', async (req, res, next) => {
       }
       productRows.set(productId, product)
     }
+
+    const sellerIds = new Set([...productRows.values()].map((product) => String(product.seller_id || '')))
+    if (sellerIds.size !== 1 || sellerIds.has('')) {
+      await client.query('ROLLBACK')
+      return res.status(409).json({
+        error: sellerIds.has('')
+          ? 'Salah satu produk belum terhubung ke toko penjual. Hubungi administrator.'
+          : 'Checkout hanya dapat berisi produk dari satu toko. Pilih produk dari satu UMKM saja.',
+      })
+    }
+    const sellerId = [...productRows.values()][0].seller_id
 
     const orderLines = []
     let subtotal = 0
@@ -390,10 +431,10 @@ app.post('/api/orders', async (req, res, next) => {
 
     await client.query(
       `INSERT INTO orders
-       (id, buyer_id, recipient_name, phone, address, items, payment, courier, shipping_fee, total)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+       (id, seller_id, buyer_id, recipient_name, phone, address, items, payment, courier, shipping_fee, total)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
       [
-        id, buyerId,
+        id, sellerId, buyerId,
         form.name.trim(), form.phone.trim(), `${form.address.trim()}, ${form.village.trim()}`,
         items, form.payment, form.courier, shippingFee, subtotal + shippingFee,
       ],
@@ -444,9 +485,12 @@ app.get('/api/orders/mine', authenticate, buyerOnly, async (req, res, next) => {
   }
 })
 
-app.get('/api/orders', authenticate, sellerOnly, async (_req, res, next) => {
+app.get('/api/orders', authenticate, sellerOnly, async (req, res, next) => {
   try {
-    const { rows } = await pool.query('SELECT id FROM orders ORDER BY created_at DESC')
+    const { rows } = await pool.query(
+      'SELECT id FROM orders WHERE seller_id=$1 ORDER BY created_at DESC',
+      [req.auth.sub],
+    )
     res.json({ orders: (await Promise.all(rows.map(({ id }) => loadOrder(id)))).filter(Boolean) })
   } catch (error) {
     next(error)
@@ -493,8 +537,8 @@ app.patch('/api/orders/:id', authenticate, sellerOnly, async (req, res, next) =>
     if (!allowedStatuses.includes(status)) return res.status(400).json({ error: 'Status pesanan tidak valid.' })
     await client.query('BEGIN')
     const { rows: currentRows } = await client.query(
-      'SELECT status, courier_name AS "courierName" FROM orders WHERE id=$1 FOR UPDATE',
-      [req.params.id],
+      'SELECT status, courier_name AS "courierName" FROM orders WHERE id=$1 AND seller_id=$2 FOR UPDATE',
+      [req.params.id, req.auth.sub],
     )
     if (!currentRows[0]) {
       await client.query('ROLLBACK')
@@ -502,8 +546,8 @@ app.patch('/api/orders/:id', authenticate, sellerOnly, async (req, res, next) =>
     }
     const nextCourierName = typeof courierName === 'string' ? courierName.trim() : currentRows[0].courierName
     await client.query(
-      'UPDATE orders SET status=$1, courier_name=$2 WHERE id=$3',
-      [status, nextCourierName, req.params.id],
+      'UPDATE orders SET status=$1, courier_name=$2 WHERE id=$3 AND seller_id=$4',
+      [status, nextCourierName, req.params.id, req.auth.sub],
     )
     if (currentRows[0].status !== status) {
       const note = status === 'Dikirim' && nextCourierName
@@ -526,7 +570,7 @@ app.patch('/api/orders/:id', authenticate, sellerOnly, async (req, res, next) =>
 
 app.delete('/api/orders/:id', authenticate, sellerOnly, async (req, res, next) => {
   try {
-    const result = await pool.query('DELETE FROM orders WHERE id=$1', [req.params.id])
+    const result = await pool.query('DELETE FROM orders WHERE id=$1 AND seller_id=$2', [req.params.id, req.auth.sub])
     if (!result.rowCount) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' })
     res.sendStatus(204)
   } catch (error) {
@@ -557,7 +601,11 @@ app.post('/api/reviews', async (req, res, next) => {
 
 app.delete('/api/reviews/:id', authenticate, sellerOnly, async (req, res, next) => {
   try {
-    const result = await pool.query('DELETE FROM reviews WHERE id=$1', [req.params.id])
+    const result = await pool.query(
+      `DELETE FROM reviews r USING products p
+       WHERE r.id=$1 AND r.product_id=p.id AND p.seller_id=$2`,
+      [req.params.id, req.auth.sub],
+    )
     if (!result.rowCount) return res.status(404).json({ error: 'Ulasan tidak ditemukan.' })
     res.sendStatus(204)
   } catch (error) {

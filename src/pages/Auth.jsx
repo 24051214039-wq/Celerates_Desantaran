@@ -6,7 +6,6 @@ export function Login() {
   const { login } = useStore()
   const nav = useNavigate()
   const [sp] = useSearchParams()
-  const registered = sp.get('registered') === '1'
   const [role, setRole] = useState(sp.get('role') === 'seller' ? 'seller' : 'buyer')
   const [f, setF] = useState({ email: '', password: '' })
   const [show, setShow] = useState(false)
@@ -14,6 +13,7 @@ export function Login() {
   const submit = async (e) => {
     e.preventDefault()
     if (f.password.length < 6) return setErr('Password minimal 6 karakter.')
+    setErr('')
     const r = await login(f.email, f.password, role)
     if (!r.ok) return setErr(r.msg)
     nav(role === 'seller' ? '/admin' : '/')
@@ -29,7 +29,6 @@ export function Login() {
         </div>
         <form className="card authform" onSubmit={submit}>
           {err && <div className="err">{err}</div>}
-          {registered && <div className="ok" role="status">Akun berhasil dibuat. Silakan masuk dengan email dan password Anda.</div>}
           <div className="field"><label>Alamat Email *</label><input className="inp" type="email" required placeholder="nama@email.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
           <div className="field"><label style={{ display: 'flex', justifyContent: 'space-between' }}>Password * <span className="mu" style={{ fontWeight: 400 }}>Min. 6 karakter</span></label>
             <div style={{ position: 'relative' }}>
@@ -52,16 +51,17 @@ export function Register() {
   const nav = useNavigate()
   const [sp] = useSearchParams()
   const [role, setRole] = useState(sp.get('role') === 'seller' ? 'seller' : 'buyer')
-  const [f, setF] = useState({ name: '', email: '', phone: '', password: '', address: '', district: '', city: 'Sidoarjo' })
+  const [f, setF] = useState({ name: '', email: '', phone: '', password: '', address: '', district: '', city: 'Sidoarjo', storeName: '' })
   const [err, setErr] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
   const s = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const submit = async (e) => {
     e.preventDefault()
     if (f.password.length < 6) return setErr('Password minimal 6 karakter.')
+    if (role === 'seller' && !f.storeName.trim()) return setErr('Nama UMKM wajib diisi.')
+    setErr('')
     const r = await register({ ...f, role })
     if (!r.ok) return setErr(r.msg)
-    nav(`/masuk?role=${encodeURIComponent(role)}&registered=1`)
+    nav(role === 'seller' ? '/admin' : '/')
   }
   return (
     <div className="wrap page">
@@ -74,31 +74,13 @@ export function Register() {
             <button type="button" className={'rolecard' + (role === 'buyer' ? ' on' : '')} onClick={() => setRole('buyer')}><b>Sebagai Pembeli</b><small>Belanja aneka produk olahan pangan dan kriya asli desa.</small></button>
             <button type="button" className={'rolecard' + (role === 'seller' ? ' on' : '')} onClick={() => setRole('seller')}><b>Sebagai Penjual</b><small>Buka toko UMKM digital desa.</small></button>
           </div>
-            {role === 'seller' && <p className="mu" style={{ fontSize: 12, marginBottom: 14 }}>Untuk keamanan, akun penjual dibuat administrator setelah backend disiapkan.</p>}
           <div className="field"><label>Nama Lengkap Pengguna *</label><input className="inp" required placeholder="Contoh: Siti Rahayu atau Budi Santoso" value={f.name} onChange={s('name')} /></div>
           <div className="row2">
             <div className="field"><label>Alamat Email *</label><input className="inp" type="email" required placeholder="nama@email.com" value={f.email} onChange={s('email')} /></div>
             <div className="field"><label>Nomor WhatsApp / HP *</label><input className="inp" required placeholder="08123456789" value={f.phone} onChange={s('phone')} /></div>
           </div>
-          <div className="field">
-            <label htmlFor="register-password">Password *</label>
-            <div className="register-password-wrap">
-              <input id="register-password" className="inp" type={showPassword ? 'text' : 'password'} required placeholder="Minimal 6 karakter" value={f.password} onChange={s('password')} />
-              <button
-                type="button"
-                className="register-password-toggle"
-                onClick={() => setShowPassword((visible) => !visible)}
-                aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                title={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z" />
-                  <circle cx="12" cy="12" r="3" />
-                  {!showPassword && <path d="m4 4 16 16" />}
-                </svg>
-              </button>
-            </div>
-          </div>
+          {role === 'seller' && <div className="field"><label>Nama UMKM / Toko *</label><input className="inp" required maxLength={120} placeholder="Contoh: Kerajinan Bunga Desa" value={f.storeName} onChange={s('storeName')} /></div>}
+          <div className="field"><label>Password *</label><input className="inp" type="password" required placeholder="Minimal 6 karakter" value={f.password} onChange={s('password')} /></div>
           <b className="gtxt" style={{ fontSize: 12 }}>Alamat Pengiriman Default (Opsional)</b>
           <div className="field" style={{ marginTop: 8 }}><label>Alamat Lengkap</label><textarea className="inp" placeholder="Jl. Melati No. 12, RT 01 / RW 03" value={f.address} onChange={s('address')} /></div>
           <div className="row2">

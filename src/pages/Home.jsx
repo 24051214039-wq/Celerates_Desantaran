@@ -40,15 +40,19 @@ export default function Home() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari keripik, rengginang, tas anyaman..." />
             <button className="btn pri">Cari</button>
           </form>
-          <div className="popular" aria-label="Pencarian populer">
+          <div className="popular">
             <span>Sering dicari</span>
             {['Keripik Singkong', 'Rengginang', 'Keripik Tempe', 'Anyaman Pandan'].map((t) => (
-              <button key={t} type="button" onClick={() => nav('/katalog?q=' + encodeURIComponent(t.split(' ')[0]))}>{t}</button>
+              <button key={t} onClick={() => nav('/katalog?q=' + encodeURIComponent(t.split(' ')[0]))}>{t}</button>
             ))}
           </div>
         </div>
         <div className="hero-art">
-          <img src="https://images.unsplash.com/photo-1608686207856-001b95cf60ca?auto=format&fit=crop&w=900&q=85" alt="Produk makanan dan kerajinan khas desa" />
+          <img
+            src="https://images.unsplash.com/photo-1608686207856-001b95cf60ca?auto=format&fit=crop&w=900&q=85"
+            alt="Produk makanan dan kerajinan khas desa"
+            onError={(event) => { event.currentTarget.src = '/images/umkm-produksi-keripik.jpeg' }}
+          />
           <div className="hero-note">
             <span>Dari 1 desa</span>
             <strong>8 pilihan UMKM</strong>
@@ -62,38 +66,19 @@ export default function Home() {
           </div>
           <div className="trust-benefits">
             <div className="trust-item">
-              <span className="trust-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M20 4c-8 0-14 4-14 11a5 5 0 0 0 5 5c7 0 9-6 9-16Z" /><path d="M4 20c3-5 7-8 12-11" /></svg>
-              </span>
-              <div className="trust-copy">
-                <b>Produk hasil usaha warga</b>
-                <span>Camilan dan kriya dibuat oleh UMKM lokal.</span>
-              </div>
+              <span className="trust-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4c-8 0-14 4-14 11a5 5 0 0 0 5 5c7 0 9-6 9-16Z" /><path d="M4 20c3-5 7-8 12-11" /></svg></span>
+              <div className="trust-copy"><b>Produk hasil usaha warga</b><span>Camilan dan kriya dibuat oleh UMKM lokal.</span></div>
             </div>
             <div className="trust-item">
-              <span className="trust-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Z" /><path d="m3 7 9 4 9-4M12 11v10M7.5 5l9 4" /></svg>
-              </span>
-              <div className="trust-copy">
-                <b>Dikemas dengan aman</b>
-                <span>Pesanan disiapkan rapi sebelum dikirim.</span>
-              </div>
+              <span className="trust-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Z" /><path d="m3 7 9 4 9-4M12 11v10M7.5 5l9 4" /></svg></span>
+              <div className="trust-copy"><b>Dikemas dengan aman</b><span>Pesanan disiapkan rapi sebelum dikirim.</span></div>
             </div>
             <div className="trust-item">
-              <span className="trust-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z" /><circle cx="7.5" cy="18.5" r="1.5" /><circle cx="17.5" cy="18.5" r="1.5" /></svg>
-              </span>
-              <div className="trust-copy">
-                <b>Bisa dikirim lintas kota</b>
-                <span>Pilih produk favorit dan kirim ke alamat tujuan.</span>
-              </div>
+              <span className="trust-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h11v11h3l3 3v4h-6" /><circle cx="7.5" cy="18.5" r="1.5" /><circle cx="17.5" cy="18.5" r="1.5" /></svg></span>
+              <div className="trust-copy"><b>Bisa dikirim lintas kota</b><span>Pilih produk favorit dan kirim ke alamat tujuan.</span></div>
             </div>
           </div>
-          <img
-            className="trust-feature-photo trust-feature-photo-weaving"
-            src="/images/umkm-pengrajin-anyaman.jpg"
-            alt="Kelompok pengrajin sedang membuat kerajinan anyaman"
-          />
+          <img className="trust-feature-photo trust-feature-photo-weaving" src="/images/umkm-pengrajin-anyaman.jpg" alt="Kelompok pengrajin sedang membuat kerajinan anyaman" />
         </div>
       </section>
 

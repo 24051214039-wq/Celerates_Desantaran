@@ -11,11 +11,17 @@ const COURIERS = [
 ]
 
 export default function Checkout() {
-  const { cart, products, placeOrder } = useStore()
+  const { user, cart, products, placeOrder } = useStore()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const selectedKeys = new Set(searchParams.getAll('item'))
   const selectedItems = cart.filter((item) => selectedKeys.has(cartLineKey(item)))
+  const selectedProducts = selectedItems
+    .map((item) => products.find((product) => String(product.id) === String(item.productId)))
+    .filter(Boolean)
+  const selectedSellerIds = new Set(selectedProducts.map((product) => String(product.sellerId || '')))
+  const mixedStoreSelection = selectedSellerIds.size > 1
+  const selectedStoreName = selectedProducts[0]?.store || 'UMKM Lokal'
   const [form, setForm] = useState({
     name: user?.name || '',
     phone: user?.phone || '',
@@ -47,6 +53,10 @@ export default function Checkout() {
 
   const submit = async (event) => {
     event.preventDefault()
+    if (mixedStoreSelection) {
+      setRequestError('Checkout hanya bisa untuk satu toko. Kembali ke keranjang dan pilih produk dari satu UMKM saja.')
+      return
+    }
     const validationErrors = {}
     if (!form.name.trim()) validationErrors.name = 'Nama wajib diisi'
     if (!/^(\+62|62|0)8[0-9]{7,12}$/.test(form.phone.replace(/[\s-]/g, ''))) validationErrors.phone = 'Nomor WhatsApp tidak valid'
@@ -77,6 +87,7 @@ export default function Checkout() {
       <h1 style={{ fontSize: 32 }}>Checkout</h1>
       <p className="mu" style={{ marginBottom: 24 }}>Lengkapi alamat dan pilih pengiriman untuk menyelesaikan pesanan.</p>
 
+      {mixedStoreSelection && <div className="err" role="alert">Checkout hanya bisa untuk satu toko. Kembali ke keranjang dan pilih produk dari satu UMKM saja.</div>}
       {requestError && <div className="err" role="alert">{requestError}</div>}
       <div className="checkout-layout">
             <form onSubmit={submit} className="card checkout-form-card">
@@ -116,13 +127,14 @@ export default function Checkout() {
                   <option value="COD">COD (Bayar di Tempat)</option>
                 </select>
               </div>
-              <button className="btn pri block" style={{ padding: 14 }} disabled={submitting}>
+              <button className="btn pri block" style={{ padding: 14 }} disabled={submitting || mixedStoreSelection}>
                 {submitting ? 'Memproses pesanan…' : 'Buat Pesanan'}
               </button>
             </form>
 
             <aside className="card checkout-summary">
               <h2>Ringkasan Pesanan</h2>
+              <p className="mu">{selectedStoreName}</p>
               <div className="checkout-order-items">
                 {selectedItems.map((item) => (
                   <div className="checkout-order-item" key={`${item.productId}-${item.variant}`}>
