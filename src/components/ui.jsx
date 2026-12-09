@@ -129,7 +129,8 @@ export function Navbar() {
                 {user ? (
                   <>
                     <div className="nav-dropdown-heading"><b>{user.name}</b><small>{user.role === 'seller' ? 'Penjual' : 'Pembeli'}</small></div>
-                    <Link to="/akun" onClick={closeMenus}>Edit Profil</Link>
+                    <Link to="/akun" onClick={closeMenus}>Profil Saya</Link>
+                    <Link to="/akun/edit" onClick={closeMenus}>Edit Profil</Link>
                     {user.role === 'seller' && <Link to="/admin" onClick={closeMenus}>Dasbor Penjual</Link>}
                     <Link to="/pesanan-saya" onClick={closeMenus}>Pesanan Saya</Link>
                     <button onClick={() => { closeMenus(); logout(); nav('/') }}>Keluar</button>
@@ -210,8 +211,7 @@ export function Footer() {
   )
 }
 
-export function MapEmbed({ height = 340 }) {
-  const { lat, lng } = STORE
+export function MapEmbed({ height = 340, lat = STORE.lat, lng = STORE.lng }) {
   const d = 0.012
   const src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - d}%2C${lat - d}%2C${lng + d}%2C${lat + d}&layer=mapnik&marker=${lat}%2C${lng}`
   return <iframe className="map" style={{ height, minHeight: height }} src={src} title="Peta Lokasi UMKM" loading="lazy" />

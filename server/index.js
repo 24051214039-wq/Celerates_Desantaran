@@ -35,6 +35,7 @@ const publicUser = (row) => ({
   district: row.district,
   city: row.city,
   storeName: row.store_name || '',
+  storeSettings: row.store_settings || {},
 })
 
 function validProductInput(product) {
@@ -48,7 +49,8 @@ function validProductInput(product) {
       Number(variant.price) > 0)
 }
 
-const productSelect = `SELECT p.id, p.name, p.store, p.category, p.type, p.unit, p.pirt, p.image, p.color, p.price,
+const productSelect = `SELECT p.id, p.name, COALESCE(NULLIF(u.store_name, ''), p.store) AS store,
+  p.category, p.type, p.unit, p.pirt, p.image, p.color, p.price,
   p.old_price AS "oldPrice", p.stock, p.featured, p.tag, p.rating::float, p.review_count AS reviews,
   p.sold, p.description AS "desc", p.variants, p.seller_id AS "sellerId",
   COALESCE(NULLIF(u.district, ''), NULLIF(u.city, ''), 'UMKM Lokal') AS "sellerLocation",
@@ -142,7 +144,8 @@ app.get('/api/products/mine', authenticate, sellerOnly, async (req, res, next) =
 app.get('/api/stores/:id', async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, name AS owner, store_name AS "storeName", phone, address, district, city
+      `SELECT id, name AS owner, store_name AS "storeName", phone, address, district, city,
+         store_settings AS "storeSettings"
        FROM users WHERE id=$1 AND role='seller'`,
       [req.params.id],
     )
@@ -204,10 +207,78 @@ app.post('/api/auth/login', async (req, res, next) => {
 app.get('/api/auth/me', authenticate, async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, name, email, role, phone, address, district, city, store_name FROM users WHERE id = $1`,
+      `SELECT id, name, email, role, phone, address, district, city, store_name, store_settings
+       FROM users WHERE id = $1`,
       [req.auth.sub],
     )
     if (!rows[0]) return res.status(401).json({ error: 'Akun tidak ditemukan.' })
+    res.json({ user: publicUser(rows[0]) })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.patch('/api/stores/me', authenticate, sellerOnly, async (req, res, next) => {
+  try {
+    const profile = req.body || {}
+    const settings = profile.storeSettings
+    const textFields = ['storeName', 'phone', 'address', 'district', 'city']
+    if (textFields.some((field) => typeof profile[field] !== 'string') ||
+        !settings || typeof settings !== 'object' || Array.isArray(settings)) {
+      return res.status(400).json({ error: 'Periksa kembali informasi toko yang diisi.' })
+    }
+
+    const values = {
+      storeName: profile.storeName.trim(),
+      phone: profile.phone.trim(),
+      address: profile.address.trim(),
+      district: profile.district.trim(),
+      city: profile.city.trim(),
+    }
+    const { category, story, coverImage, latitude, longitude, openTime, closeTime, isOpen, deliveryOptions } = settings
+    const parsedLatitude = Number(latitude)
+    const parsedLongitude = Number(longitude)
+    const validImage = typeof coverImage === 'string' &&
+      (!coverImage || /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(coverImage)) &&
+      coverImage.length <= 2.8 * 1024 * 1024
+    if (!values.storeName || values.storeName.length > 120 || values.phone.length > 40 ||
+        !values.address || values.address.length > 500 || values.district.length > 120 ||
+        values.city.length > 120 || typeof category !== 'string' || !category.trim() || category.length > 120 ||
+        typeof story !== 'string' || story.length > 2000 || !validImage ||
+        !Number.isFinite(parsedLatitude) || parsedLatitude < -90 || parsedLatitude > 90 ||
+        !Number.isFinite(parsedLongitude) || parsedLongitude < -180 || parsedLongitude > 180 ||
+        !/^([01]\d|2[0-3]):[0-5]\d$/.test(openTime) ||
+        !/^([01]\d|2[0-3]):[0-5]\d$/.test(closeTime) || typeof isOpen !== 'boolean' ||
+        !deliveryOptions || typeof deliveryOptions.villageCourier !== 'boolean' ||
+        typeof deliveryOptions.regularCourier !== 'boolean') {
+      return res.status(400).json({ error: 'Periksa nama, alamat, jam, koordinat, foto, dan pilihan pengiriman toko.' })
+    }
+
+    const storeSettings = {
+      category: category.trim(),
+      story: story.trim(),
+      coverImage,
+      latitude: parsedLatitude,
+      longitude: parsedLongitude,
+      openTime,
+      closeTime,
+      isOpen,
+      deliveryOptions: {
+        villageCourier: deliveryOptions.villageCourier,
+        regularCourier: deliveryOptions.regularCourier,
+      },
+    }
+    const { rows } = await pool.query(
+      `UPDATE users
+       SET store_name=$1, phone=$2, address=$3, district=$4, city=$5, store_settings=$6
+       WHERE id=$7 AND role='seller'
+       RETURNING id, name, email, role, phone, address, district, city, store_name, store_settings`,
+      [
+        values.storeName, values.phone, values.address, values.district, values.city,
+        JSON.stringify(storeSettings), req.auth.sub,
+      ],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'Toko tidak ditemukan.' })
     res.json({ user: publicUser(rows[0]) })
   } catch (error) {
     next(error)
@@ -277,7 +348,7 @@ app.patch('/api/auth/me', authenticate, async (req, res, next) => {
     const { rows } = await pool.query(
       `UPDATE users SET name=$1, email=$2, phone=$3, address=$4, district=$5, city=$6
        WHERE id=$7
-       RETURNING id, name, email, role, phone, address, district, city, store_name`,
+       RETURNING id, name, email, role, phone, address, district, city, store_name, store_settings`,
       [values.name, values.email, values.phone, values.address, values.district, values.city, req.auth.sub],
     )
     if (!rows[0]) return res.status(404).json({ error: 'Akun tidak ditemukan.' })

@@ -12,7 +12,7 @@ import Checkout from './pages/Checkout.jsx'
 import { Login, Register } from './pages/Auth.jsx'
 import Admin from './pages/Admin.jsx'
 import About from './pages/About.jsx'
-import AccountProfile from './pages/AccountProfile.jsx'
+import AccountProfile, { AccountOverview } from './pages/AccountProfile.jsx'
 import Tracking from './pages/Tracking.jsx'
 
 function SellerOnly({ children }) {
@@ -30,14 +30,16 @@ function SignedInOnly({ children }) {
 }
 
 export default function App() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { error, loading } = useStore()
   const isBuyerServicePage = pathname === '/pesanan-saya' || pathname === '/lacak-pesanan'
   const isAdmin = pathname === '/admin'
+  const isSellerPreview = pathname.startsWith('/profil-umkm/') &&
+    new URLSearchParams(search).get('preview') === 'admin'
   React.useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return (
     <div className={isBuyerServicePage ? 'buyer-service' : undefined}>
-      {!isAdmin && <Navbar />}
+      {!isAdmin && !isSellerPreview && <Navbar />}
       {error && <div className="wrap err" role="alert">Backend belum dapat dimuat: {error}</div>}
       {loading && <div className="wrap mu" role="status">Menghubungkan ke server…</div>}
       <Routes>
@@ -53,11 +55,12 @@ export default function App() {
         <Route path="/tentang" element={<About />} />
         <Route path="/masuk" element={<Login />} />
         <Route path="/daftar" element={<Register />} />
-        <Route path="/akun" element={<SignedInOnly><AccountProfile /></SignedInOnly>} />
+        <Route path="/akun" element={<SignedInOnly><AccountOverview /></SignedInOnly>} />
+        <Route path="/akun/edit" element={<SignedInOnly><AccountProfile /></SignedInOnly>} />
         <Route path="/admin" element={<SellerOnly><Admin /></SellerOnly>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      {!isAdmin && <Footer />}
+      {!isAdmin && !isSellerPreview && <Footer />}
     </div>
   )
 }

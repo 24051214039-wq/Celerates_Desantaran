@@ -1,11 +1,18 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../store.jsx'
 import { STORE, CATEGORIES, TYPES, UNITS, rupiah } from '../data.js'
-import { ProductImage, Toast, useToast } from '../components/ui.jsx'
+import { CartProductImage, ProductImage, Toast, useToast } from '../components/ui.jsx'
 
 const NEXT = { Diterima: ['Dikemas', 'Tandai dikemas'], Dikemas: ['Dikirim', 'Tandai dikirim'], Dikirim: ['Selesai', 'Tandai selesai'] }
 const statusPill = { Diterima: 's', Dikemas: 'b', Dikirim: 'y', Selesai: 'g' }
+const ORDER_STEPS = ['Diterima', 'Dikemas', 'Dikirim', 'Selesai']
+const ORDER_STEP_LABELS = {
+  Diterima: 'Pesanan dibuat',
+  Dikemas: 'Dikemas penjual',
+  Dikirim: 'Dalam pengiriman',
+  Selesai: 'Pesanan tiba',
+}
 const ORDER_MONTHS = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, Mei: 4, Jun: 5, Jul: 6, Agu: 7, Sep: 8, Okt: 9, Nov: 10, Des: 11 }
 const ORDER_STATUS_LABEL = { Diterima: 'Perlu diproses', Dikemas: 'Perlu dikirim', Dikirim: 'Dalam pengiriman', Selesai: 'Selesai' }
 
@@ -37,6 +44,28 @@ function AdminIcon({ name }) {
 }
 
 const EMPTY = { name: '', category: CATEGORIES[0], type: 'Handmade', unit: 'pack', price: '', oldPrice: '', stock: '', desc: '', pirt: '', featured: false, tag: '', image: '', emoji: '🛍️', color: '#e2e8f0' }
+
+function storeFormFromUser(user) {
+  const settings = user?.storeSettings || {}
+  const deliveryOptions = settings.deliveryOptions || {}
+  return {
+    storeName: user?.storeName || STORE.name,
+    category: settings.category || CATEGORIES[0],
+    story: settings.story || STORE.story,
+    coverImage: settings.coverImage || '',
+    address: user?.address || STORE.address,
+    district: user?.district || 'Sukodono',
+    city: user?.city || 'Kab. Sidoarjo, Jawa Timur 61258',
+    phone: user?.phone || '+62 819-4491-6665',
+    latitude: String(settings.latitude ?? STORE.lat),
+    longitude: String(settings.longitude ?? STORE.lng),
+    openTime: settings.openTime || '08:00',
+    closeTime: settings.closeTime || '17:00',
+    isOpen: settings.isOpen !== false,
+    villageCourier: deliveryOptions.villageCourier !== false,
+    regularCourier: deliveryOptions.regularCourier !== false,
+  }
+}
 
 function ProductForm({ initial, onSave, onClose, storeName }) {
   const [f, setF] = useState(initial || EMPTY)
@@ -118,12 +147,24 @@ function ProductForm({ initial, onSave, onClose, storeName }) {
 }
 
 export default function Admin() {
-  const { user, logout, sellerProducts: products, sellerProductsError, orders, addProduct, updateProduct, deleteProduct, updateOrder, deleteOrder } = useStore()
+  const { user, logout, sellerProducts: products, sellerProductsError, orders, addProduct, updateProduct, deleteProduct, updateOrder, deleteOrder, updateStoreSettings } = useStore()
   const nav = useNavigate()
   const [tab, setTab] = useState('overview')
+  const [selectedOrderId, setSelectedOrderId] = useState(null)
   const [modal, setModal] = useState(null) // null | 'new' | product
   const [toast, show] = useToast()
-  const storeProfilePath = user?.id ? `/profil-umkm/${user.id}` : '/profil-umkm'
+  const [storeForm, setStoreForm] = useState(() => storeFormFromUser(user))
+  const [savedStoreForm, setSavedStoreForm] = useState(() => storeFormFromUser(user))
+  const [storeError, setStoreError] = useState('')
+  const [savingStore, setSavingStore] = useState(false)
+  const storeProfilePath = user?.id ? `/profil-umkm/${user.id}?preview=admin` : '/profil-umkm'
+  const selectedOrder = orders.find((order) => String(order.id) === String(selectedOrderId))
+
+  useEffect(() => {
+    const form = storeFormFromUser(user)
+    setStoreForm(form)
+    setSavedStoreForm(form)
+  }, [user])
 
   const low = products.filter((p) => p.stock <= 5).length
   const pending = orders.filter((o) => o.status === 'Diterima' || o.status === 'Dikemas').length
@@ -177,6 +218,74 @@ export default function Admin() {
     updateOrder(o.id, { status: next, courierName })
     show(`Pesanan #${o.id} → ${next}`)
   }
+  const updateStoreField = (event) => {
+    const { name, value, type, checked } = event.target
+    setStoreForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }))
+    setStoreError('')
+  }
+  const uploadStoreCover = (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setStoreError('Foto sampul harus berformat JPG, PNG, atau WebP.')
+      event.target.value = ''
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setStoreError('Ukuran foto sampul maksimal 2 MB.')
+      event.target.value = ''
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        setStoreError('Foto sampul tidak dapat dibaca. Coba pilih file lain.')
+        return
+      }
+      setStoreForm((current) => ({ ...current, coverImage: reader.result }))
+      setStoreError('')
+    }
+    reader.onerror = () => setStoreError('Foto sampul tidak dapat dibaca. Coba pilih file lain.')
+    reader.readAsDataURL(file)
+  }
+  const saveStore = async (event) => {
+    event.preventDefault()
+    setSavingStore(true)
+    setStoreError('')
+    try {
+      const updatedUser = await updateStoreSettings({
+        storeName: storeForm.storeName,
+        phone: storeForm.phone,
+        address: storeForm.address,
+        district: storeForm.district,
+        city: storeForm.city,
+        storeSettings: {
+          category: storeForm.category,
+          story: storeForm.story,
+          coverImage: storeForm.coverImage,
+          latitude: storeForm.latitude,
+          longitude: storeForm.longitude,
+          openTime: storeForm.openTime,
+          closeTime: storeForm.closeTime,
+          isOpen: storeForm.isOpen,
+          deliveryOptions: {
+            villageCourier: storeForm.villageCourier,
+            regularCourier: storeForm.regularCourier,
+          },
+        },
+      })
+      const form = storeFormFromUser(updatedUser)
+      setStoreForm(form)
+      setSavedStoreForm(form)
+      show('Pengaturan toko berhasil disimpan.')
+    } catch (saveError) {
+      setStoreError(saveError.status === 404 && saveError.message.startsWith('Permintaan gagal')
+        ? 'Endpoint pengaturan toko belum aktif. Restart backend terbaru dan jalankan npm run db:setup, lalu coba simpan kembali.'
+        : saveError.message)
+    } finally {
+      setSavingStore(false)
+    }
+  }
 
   const renderOrders = (items) => (
     <div className="admin-table-wrap">
@@ -191,7 +300,8 @@ export default function Admin() {
               <td><b>{rupiah(o.total)}</b></td>
               <td><span className={'pill ' + statusPill[o.status]}>{ORDER_STATUS_LABEL[o.status] || o.status}</span></td>
               <td className="admin-action-cell">
-                {NEXT[o.status] ? <button className="btn dk sm" onClick={() => advance(o)}>{NEXT[o.status][1]}</button> : <span className="mu admin-detail">Detail</span>}
+                <button className="btn ol sm admin-order-detail-button" onClick={() => setSelectedOrderId(o.id)}>Detail</button>
+                {NEXT[o.status] && <button className="btn dk sm" onClick={() => advance(o)}>{NEXT[o.status][1]}</button>}
                 <button className="admin-delete-order" title="Hapus pesanan" onClick={() => confirm(`Hapus pesanan #${o.id}?`) && deleteOrder(o.id)}>Hapus</button>
               </td>
             </tr>
@@ -200,6 +310,89 @@ export default function Admin() {
       </table>
     </div>
   )
+
+  const renderOrderDetail = (order) => {
+    const firstLine = order.lines?.[0]
+    const currentStep = ORDER_STEPS.indexOf(order.status)
+    const courierLabel = order.courier === 'kurir_desa'
+      ? 'Kurir Desa Kebonagung'
+      : order.courier === 'jne' ? 'JNE Reguler' : order.courier === 'pos' ? 'Pos Kilat Khusus' : 'Belum dipilih'
+    const history = order.trackingHistory || []
+    const totalQuantity = (order.lines || []).reduce((sum, line) => sum + Number(line.qty || 0), 0)
+
+    return (
+      <div className="admin-order-detail">
+        <section className="admin-panel admin-order-tracking">
+          <div className="admin-order-overview">
+            <CartProductImage item={firstLine || {}} products={products} className="admin-order-image" />
+            <div className="admin-order-summary">
+              <span className="admin-order-reference">#{order.id} · Resi {order.id}</span>
+              <h2>{firstLine?.name || 'Pesanan Desantara'}</h2>
+              <p>{totalQuantity} barang{firstLine ? ` · ${firstLine.qty} × ${firstLine.variant} · ${rupiah(firstLine.price)} per item` : ''}</p>
+            </div>
+            <div className="admin-order-current-status">
+              <span className={'pill ' + statusPill[order.status]}>{ORDER_STATUS_LABEL[order.status] || order.status}</span>
+              <b>{order.status === 'Diterima' ? 'Pesanan menunggu diproses'
+                : order.status === 'Dikemas' ? 'Pesanan siap diserahkan ke kurir'
+                  : order.status === 'Dikirim' ? 'Pesanan sedang dalam pengiriman'
+                    : 'Pesanan telah selesai'}</b>
+            </div>
+          </div>
+          {(order.lines || []).length > 1 && (
+            <div className="admin-order-items">
+                    {order.lines.map((line) => (
+                      <div key={`${line.productId}-${line.variant}`}>
+                        <span><b>{line.name}</b><small>{line.qty} × {line.variant}</small></span>
+                        <strong>{rupiah(Number(line.price) * Number(line.qty))}</strong>
+                      </div>
+                    ))}
+            </div>
+          )}
+          <div className="admin-order-steps">
+            {ORDER_STEPS.map((step, index) => {
+              const event = history.find((entry) => entry.status === step)
+              return (
+                <div key={step} className={index <= currentStep ? 'complete' : ''} aria-current={index === currentStep ? 'step' : undefined}>
+                  <i>{index < currentStep ? '✓' : index + 1}</i>
+                  <b>{ORDER_STEP_LABELS[step]}</b>
+                  <span>{event?.date || (index <= currentStep ? order.date : 'Menunggu')}</span>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+
+        <div className="admin-order-detail-grid">
+          <section className="admin-panel admin-order-history">
+            <h2>Riwayat Perjalanan Pesanan</h2>
+            {history.length === 0
+              ? <p className="mu">Belum ada pembaruan status pesanan.</p>
+              : <ol>{[...history].reverse().map((event) => (
+                <li key={event.id}>
+                  <time>{event.date}</time>
+                  <b>{event.title || ORDER_STEP_LABELS[event.status] || event.status}</b>
+                  <p>{event.note || `Status pesanan berubah menjadi ${event.status}.`}</p>
+                </li>
+              ))}</ol>}
+          </section>
+          <aside className="admin-panel admin-order-courier">
+            <h2>Informasi Penerima &amp; Kurir</h2>
+            <div className="admin-order-info"><span>Layanan pengiriman</span><b>{courierLabel}</b></div>
+            {order.courierName && <div className="admin-order-info"><span>Nama kurir</span><b>{order.courierName}</b></div>}
+            <div className="admin-order-info"><span>Penerima</span><b>{order.name || '—'}</b></div>
+            <div className="admin-order-info"><span>Nomor telepon</span><b>{order.phone || '—'}</b></div>
+            <div className="admin-order-info"><span>Alamat tujuan</span><b>{order.address || '—'}</b></div>
+            <div className="admin-order-info"><span>Metode pembayaran</span><b>{order.payment || '—'}</b></div>
+            <div className="admin-order-totals">
+              <span>Ongkos kirim <b>{rupiah(order.shippingFee || 0)}</b></span>
+              <span>Total pesanan <b>{rupiah(order.total)}</b></span>
+            </div>
+            {NEXT[order.status] && <button className="btn dk block" onClick={() => advance(order)}>{NEXT[order.status][1]}</button>}
+          </aside>
+        </div>
+      </div>
+    )
+  }
 
   const renderSalesChart = () => (
     <div className="admin-chart">
@@ -225,10 +418,9 @@ export default function Admin() {
   return (
     <div className="admin-page">
       <header className="admin-topbar">
-        <Link to="/" className="logo admin-logo"><i><img src="/logo.svg" alt="" width="20" height="20" /></i><span>Desan<b>tara</b></span></Link>
         <span className="admin-role">Dasbor Penjual</span>
         <div className="admin-top-actions">
-          <span className="admin-hours"><span className="admin-online-dot" /> Toko buka · 08:00–17:00 WIB</span>
+          <span className="admin-hours"><span className="admin-online-dot" /> Toko {storeForm.isOpen ? 'buka' : 'tutup'} · {storeForm.openTime}–{storeForm.closeTime} WIB</span>
           <Link to={storeProfilePath} className="btn ol sm">Lihat Toko</Link>
           <button className="btn dk sm" onClick={() => setModal('new')}>＋ Tambah Produk</button>
           <button className="admin-icon-button" aria-label="Keluar dari akun" onClick={() => { logout(); nav('/masuk') }}><AdminIcon name="back" /></button>
@@ -237,17 +429,18 @@ export default function Admin() {
 
       <div className="admin-layout">
         <aside className="admin-sidebar">
-          <div className="admin-profile">
-            <div className="admin-avatar">{(user?.name || 'P').slice(0, 1).toUpperCase()}</div>
-            <div className="admin-profile-copy"><b>{user?.name || STORE.owner}</b><span>{user?.storeName || STORE.name}</span><small>{[user?.district, user?.city].filter(Boolean).join(', ') || STORE.village}</small></div>
-          </div>
+          <Link to="/" className="logo admin-logo admin-sidebar-logo"><i><img src="/logo.svg" alt="" width="20" height="20" /></i><span>Desan<b>tara</b></span></Link>
           <nav className="admin-menu" aria-label="Navigasi dasbor">
             {menu.map((item) => (
-              <button key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>
+              <button key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => { setSelectedOrderId(null); setTab(item.id) }}>
                 <AdminIcon name={item.icon} /><span>{item.label}</span>{item.count ? <small>{item.count}</small> : null}
               </button>
             ))}
           </nav>
+          <div className="admin-profile">
+            <div className="admin-avatar">{(user?.name || 'P').slice(0, 1).toUpperCase()}</div>
+            <div className="admin-profile-copy"><b>{user?.name || STORE.owner}</b><span>{user?.storeName || STORE.name}</span><small>{[user?.district, user?.city].filter(Boolean).join(', ') || STORE.village}</small></div>
+          </div>
           <Link to="/" className="admin-back-link"><AdminIcon name="back" /> Kembali ke Beranda</Link>
         </aside>
 
@@ -316,8 +509,13 @@ export default function Admin() {
 
           {tab === 'orders' && (
             <>
-              <div className="admin-heading"><div><span className="admin-eyebrow">Transaksi Toko</span><h1>Pesanan Masuk</h1><p>Kelola pesanan pelanggan hingga selesai dikirim.</p></div></div>
-              <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Semua Pesanan</h2><p>{orders.length} pesanan · {pending} perlu diproses</p></div></div>{renderOrders(orders)}</section>
+              <div className="admin-heading">
+                <div><span className="admin-eyebrow">Transaksi Toko</span><h1>{selectedOrder ? 'Detail Pesanan' : 'Pesanan Masuk'}</h1><p>{selectedOrder ? `Rincian status, penerima, dan perjalanan pesanan #${selectedOrder.id}.` : 'Kelola pesanan pelanggan hingga selesai dikirim.'}</p></div>
+                {selectedOrder && <button className="btn ol" onClick={() => setSelectedOrderId(null)}>← Kembali ke daftar</button>}
+              </div>
+              {selectedOrder
+                ? renderOrderDetail(selectedOrder)
+                : <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Semua Pesanan</h2><p>{orders.length} pesanan · {pending} perlu diproses</p></div></div>{renderOrders(orders)}</section>}
             </>
           )}
 
@@ -334,14 +532,62 @@ export default function Admin() {
 
           {tab === 'settings' && (
             <>
-              <div className="admin-heading"><div><span className="admin-eyebrow">Informasi Toko</span><h1>Pengaturan Toko</h1><p>Informasi publik yang ditampilkan kepada pembeli.</p></div></div>
-              <section className="admin-panel admin-settings">
-                <div className="admin-settings-icon"><AdminIcon name="store" /></div>
-                <div><span className="admin-eyebrow">Profil Toko</span><h2>{user?.storeName || STORE.name}</h2><p>Informasi dan katalog publik untuk toko UMKM Anda.</p>
-                  <dl><div><dt>Pemilik</dt><dd>{user?.name || STORE.owner}</dd></div><div><dt>Lokasi</dt><dd>{[user?.address, user?.district, user?.city].filter(Boolean).join(', ') || STORE.village}</dd></div><div><dt>Jam operasional</dt><dd>{STORE.hours}</dd></div></dl>
-                  <Link to={storeProfilePath} className="btn ol sm">Lihat profil publik</Link>
-                </div>
-              </section>
+              <div className="admin-heading"><div><span className="admin-eyebrow">Pengaturan UMKM</span><h1>Pengaturan Toko</h1><p>Kelola identitas toko, lokasi produksi di peta desa, jam layanan, dan kurir pengiriman.</p></div></div>
+              <form className="admin-store-form" onSubmit={saveStore}>
+                {storeError && <div className="err" role="alert">{storeError}</div>}
+                <section className="admin-panel admin-settings-card">
+                  <div className="admin-settings-card-heading"><h2>Profil &amp; Identitas Toko</h2><p>Informasi ini tampil pada halaman profil UMKM dan kartu toko di Beranda.</p></div>
+                  <div className="admin-settings-fields">
+                    <div className="admin-cover-row">
+                      <div className="admin-cover-preview">{storeForm.coverImage ? <img src={storeForm.coverImage} alt="Pratinjau foto sampul toko" /> : <AdminIcon name="store" />}</div>
+                      <div className="admin-cover-copy">
+                        <b>Foto Sampul Toko</b>
+                        <div className="admin-cover-actions"><label className="btn ol sm" htmlFor="store-cover">Ubah Foto<input id="store-cover" type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadStoreCover} /></label><small>Format JPG, PNG, atau WebP, maksimal 2 MB.</small></div>
+                      </div>
+                    </div>
+                    <div className="admin-settings-grid">
+                      <div className="field"><label htmlFor="store-name">Nama Toko *</label><input id="store-name" className="inp" name="storeName" maxLength={120} required value={storeForm.storeName} onChange={updateStoreField} /></div>
+                      <div className="field"><label htmlFor="store-category">Kategori Utama *</label><select id="store-category" className="inp" name="category" required value={storeForm.category} onChange={updateStoreField}>{!CATEGORIES.includes(storeForm.category) && <option>{storeForm.category}</option>}{CATEGORIES.map((category) => <option key={category}>{category}</option>)}</select></div>
+                    </div>
+                    <div className="field"><label htmlFor="store-story">Cerita &amp; Deskripsi Toko</label><textarea id="store-story" className="inp" name="story" maxLength={2000} rows={3} value={storeForm.story} onChange={updateStoreField} /></div>
+                  </div>
+                </section>
+
+                <section className="admin-panel admin-settings-card">
+                  <div className="admin-settings-card-heading"><h2>Alamat &amp; Lokasi Produksi</h2><p>Digunakan untuk penjemputan kurir dan pin pada Peta Digital Desa.</p></div>
+                  <div className="admin-settings-fields">
+                    <div className="field"><label htmlFor="store-address">Alamat Lengkap *</label><input id="store-address" className="inp" name="address" maxLength={500} required value={storeForm.address} onChange={updateStoreField} /></div>
+                    <div className="admin-settings-grid">
+                      <div className="field"><label htmlFor="store-district">Kecamatan *</label><input id="store-district" className="inp" name="district" maxLength={120} required value={storeForm.district} onChange={updateStoreField} /></div>
+                      <div className="field"><label htmlFor="store-city">Kota / Kabupaten *</label><input id="store-city" className="inp" name="city" maxLength={120} required value={storeForm.city} onChange={updateStoreField} /></div>
+                    </div>
+                    <div className="admin-settings-grid">
+                      <div className="field"><label htmlFor="store-phone">Nomor WhatsApp Layanan *</label><input id="store-phone" className="inp" name="phone" type="tel" maxLength={40} required value={storeForm.phone} onChange={updateStoreField} /></div>
+                      <div className="field"><label>Koordinat Peta Desa</label><div className="admin-coordinate-fields"><input className="inp" aria-label="Latitude peta desa" name="latitude" type="number" step="any" min="-90" max="90" required value={storeForm.latitude} onChange={updateStoreField} /><input className="inp" aria-label="Longitude peta desa" name="longitude" type="number" step="any" min="-180" max="180" required value={storeForm.longitude} onChange={updateStoreField} /></div></div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="admin-panel admin-settings-card">
+                  <div className="admin-settings-card-heading"><h2>Jam Operasional &amp; Pengiriman</h2><p>Atur status buka toko dan layanan kurir yang tersedia untuk pembeli.</p></div>
+                  <div className="admin-settings-fields">
+                    <div className="admin-store-status-options">
+                      <button type="button" className={storeForm.isOpen ? 'selected' : ''} aria-pressed={storeForm.isOpen} onClick={() => setStoreForm((current) => ({ ...current, isOpen: true }))}><b>Toko Buka</b><span>Produk dapat dipesan sesuai jam layanan harian.</span></button>
+                      <button type="button" className={!storeForm.isOpen ? 'selected' : ''} aria-pressed={!storeForm.isOpen} onClick={() => setStoreForm((current) => ({ ...current, isOpen: false }))}><b>Tutup Sementara</b><span>Etalase tetap terlihat namun tombol pesan dinonaktifkan.</span></button>
+                    </div>
+                    <div className="admin-settings-grid">
+                      <div className="field"><label htmlFor="store-open-time">Jam Buka</label><input id="store-open-time" className="inp" name="openTime" type="time" required value={storeForm.openTime} onChange={updateStoreField} /></div>
+                      <div className="field"><label htmlFor="store-close-time">Jam Tutup</label><input id="store-close-time" className="inp" name="closeTime" type="time" required value={storeForm.closeTime} onChange={updateStoreField} /></div>
+                    </div>
+                    <fieldset className="admin-delivery-options">
+                      <legend>Dukungan Pengiriman</legend>
+                      <label><input type="checkbox" name="villageCourier" checked={storeForm.villageCourier} onChange={updateStoreField} /> Kurir Desa Kebonagung (Antar langsung area Sidoarjo)</label>
+                      <label><input type="checkbox" name="regularCourier" checked={storeForm.regularCourier} onChange={updateStoreField} /> Ekspedisi Reguler Lintas Kota (JNE, J&amp;T, SiCepat)</label>
+                    </fieldset>
+                  </div>
+                </section>
+                <div className="admin-settings-actions"><button type="button" className="btn ol" disabled={savingStore} onClick={() => { setStoreForm(savedStoreForm); setStoreError('') }}>Batalkan</button><button type="submit" className="btn dk" disabled={savingStore}>{savingStore ? 'Menyimpan…' : 'Simpan Pengaturan Toko'}</button></div>
+              </form>
             </>
           )}
         </main>

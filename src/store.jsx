@@ -189,6 +189,21 @@ export function StoreProvider({ children }) {
       return result.user
     },
 
+    async updateStoreSettings(profile) {
+      const result = await request('/stores/me', {
+        method: 'PATCH',
+        body: JSON.stringify(profile),
+      })
+      setUser(result.user)
+      setProducts((current) => current.map((product) => (
+        String(product.sellerId) === String(result.user.id)
+          ? { ...product, store: result.user.storeName }
+          : product
+      )))
+      setSellerProducts((current) => current.map((product) => ({ ...product, store: result.user.storeName })))
+      return result.user
+    },
+
     async changePassword(currentPassword, newPassword) {
       return request('/auth/password', {
         method: 'PATCH',

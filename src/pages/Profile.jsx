@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store.jsx'
 import { request } from '../api.js'
 import { STORE } from '../data.js'
@@ -67,10 +67,21 @@ export default function Profile() {
 
 export function SellerProfile() {
   const { sellerId } = useParams()
+  const [searchParams] = useSearchParams()
+  const adminPreview = searchParams.get('preview') === 'admin'
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [toast, show] = useToast()
+  const adminPreviewBack = adminPreview && (
+    <Link className="btn ol seller-preview-back" to="/admin">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 12H5" />
+        <path d="m12 19-7-7 7-7" />
+      </svg>
+      Kembali ke Dashboard Desantara
+    </Link>
+  )
 
   useEffect(() => {
     let active = true
@@ -83,31 +94,99 @@ export function SellerProfile() {
     return () => { active = false }
   }, [sellerId])
 
-  if (loading) return <main className="wrap page"><p className="mu">Memuat profil toko…</p></main>
-  if (error || !data) return <main className="wrap page"><div className="err" role="alert">{error || 'Toko tidak ditemukan.'}</div><Link className="btn ol" to="/katalog">Kembali ke katalog</Link></main>
+  if (loading) return <main className={`wrap page${adminPreview ? ' seller-storefront seller-storefront-preview' : ''}`}>{adminPreviewBack}<p className="mu">Memuat profil toko…</p></main>
+  if (error || !data) return <main className={`wrap page${adminPreview ? ' seller-storefront seller-storefront-preview' : ''}`}>{adminPreviewBack}<div className="err" role="alert">{error || 'Toko tidak ditemukan.'}</div>{!adminPreview && <Link className="btn ol" to="/katalog">Kembali ke katalog</Link>}</main>
 
   const { store, products } = data
+  const storeSettings = store.storeSettings || {}
   const location = [store.district, store.city].filter(Boolean).join(', ')
   const whatsapp = store.phone.replace(/\D/g, '').replace(/^0/, '62')
+  const latitude = Number(storeSettings.latitude ?? STORE.lat)
+  const longitude = Number(storeSettings.longitude ?? STORE.lng)
+  const openTime = storeSettings.openTime || '08:00'
+  const closeTime = storeSettings.closeTime || '17:00'
+  const deliveryOptions = storeSettings.deliveryOptions || {}
+  const deliveryMethods = [
+    deliveryOptions.villageCourier !== false && 'Kurir Desa Kebonagung (Antar langsung area Sidoarjo)',
+    deliveryOptions.regularCourier !== false && 'Ekspedisi Reguler Lintas Kota (JNE, J&T, SiCepat)',
+  ].filter(Boolean)
+  const reviewCount = products.reduce((sum, product) => sum + Number(product.reviews || 0), 0)
+  const rating = reviewCount
+    ? products.reduce((sum, product) => sum + Number(product.rating || 0) * Number(product.reviews || 0), 0) / reviewCount
+    : 0
+  const sold = products.reduce((sum, product) => sum + Number(product.sold || 0), 0)
+  const isOpen = storeSettings.isOpen !== false
   return (
-    <main className="wrap page">
-      <div className="crumb"><Link to="/">Beranda</Link>/<Link to="/katalog">Katalog</Link>/<b>{store.storeName}</b></div>
-      <section className="card" style={{ display: 'grid', gridTemplateColumns: '80px minmax(0,1fr)', gap: 20, padding: 24 }}>
-        <div className="ph" style={{ width: 72, height: 72, display: 'grid', placeItems: 'center' }}>{store.storeName.slice(0, 1).toUpperCase()}</div>
+    <main className={`wrap page seller-storefront${adminPreview ? ' seller-storefront-preview' : ''}`}>
+      {adminPreviewBack}
+      {!adminPreview && <div className="crumb"><Link to="/">Beranda</Link><span>/</span><Link to="/katalog">Katalog</Link><span>/</span><b>{store.storeName}</b></div>}
+      <section className="prof seller-store-hero">
+        <div className="ph">
+          {storeSettings.coverImage
+            ? <img src={storeSettings.coverImage} alt={`Sampul ${store.storeName}`} />
+            : store.storeName.slice(0, 1).toUpperCase()}
+        </div>
         <div>
-          <span className="pill y">UMKM</span>
-          <h1 style={{ fontSize: 32, margin: '8px 0 4px' }}>{store.storeName}</h1>
+          <div className="seller-store-badges">
+            <span className="pill y">UMKM</span>
+            <span className="pill s">{storeSettings.category || 'Kategori utama belum diatur'}</span>
+            <span className={`pill ${isOpen ? 'g' : 'y'}`}>{isOpen ? 'Toko buka' : 'Tutup sementara'}</span>
+          </div>
+          <h1>{store.storeName}</h1>
           <p className="mu">Pemilik: {store.owner}{location ? ` · ${location}` : ''}</p>
-          {store.address && <p className="mu" style={{ marginTop: 8 }}>{store.address}</p>}
-          {whatsapp && <a className="btn pri sm" style={{ marginTop: 12 }} target="_blank" rel="noreferrer" href={`https://wa.me/${whatsapp}`}>Hubungi UMKM</a>}
+          <div className="card seller-store-story">
+            <b>Cerita &amp; Deskripsi Toko</b>
+            <p className="mu">{storeSettings.story?.trim() || 'Cerita toko belum ditambahkan oleh penjual.'}</p>
+          </div>
+          <div className="statrow">
+            <div className="stat g"><b>{rating ? rating.toFixed(1) : '—'}</b><span className="mu">Rating toko</span></div>
+            <div className="stat"><b>{sold}</b><span className="mu">Produk terjual</span></div>
+            <div className="stat"><b>{products.length}</b><span className="mu">Produk aktif</span></div>
+          </div>
+          <div className="seller-store-actions">
+            {whatsapp && <a className="btn pri" target="_blank" rel="noreferrer" href={`https://wa.me/${whatsapp}`}>Hubungi via WhatsApp</a>}
+            <button className="btn lt" onClick={() => document.getElementById('seller-store-location')?.scrollIntoView({ behavior: 'smooth' })}>Lihat Peta Lokasi</button>
+          </div>
         </div>
       </section>
-      <section className="sec">
+
+      <section className="sec" id="seller-store-location">
+        <div className="sec-h">
+          <div>
+            <div className="eyebrow">Peta Digital &amp; Navigasi Wilayah</div>
+            <h2>Lokasi Produksi {store.storeName}</h2>
+            <p className="mu">Alamat toko dan titik lokasi yang dibagikan oleh penjual.</p>
+          </div>
+          <a className="btn dk sm" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${latitude},${longitude}`}>Petunjuk Arah GPS</a>
+        </div>
+        <div className="mapbox">
+          <MapEmbed height={420} lat={latitude} lng={longitude} />
+          <div className="card side">
+            <div className="seller-store-location-heading">
+              <span className="avatar">{store.storeName.slice(0, 1).toUpperCase()}</span>
+              <div><b>{store.storeName}</b><span className="gtxt">{isOpen ? `Buka ${openTime}–${closeTime} WIB` : 'Tutup sementara'}</span></div>
+            </div>
+            <div className="kv"><b>Alamat lengkap toko</b>{store.address || 'Alamat belum diisi.'}</div>
+            <div className="row2">
+              <div className="kv"><b>Kecamatan</b>{store.district || '—'}</div>
+              <div className="kv"><b>Kota / Kabupaten</b>{store.city || '—'}</div>
+            </div>
+            <div className="kv"><b>Nomor WhatsApp layanan</b>{whatsapp ? <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">{store.phone}</a> : 'Belum diisi.'}</div>
+            <div className="kv"><b>Koordinat peta</b><code>{latitude}, {longitude}</code></div>
+            <div className="kv"><b>Jam operasional</b>{isOpen ? `${openTime}–${closeTime} WIB` : 'Toko tutup sementara'}</div>
+            <div className="kv"><b>Dukungan pengiriman</b><span>{deliveryMethods.length ? deliveryMethods.join(' · ') : 'Belum ada metode pengiriman yang tersedia.'}</span></div>
+            <a className="btn dk block" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${latitude},${longitude}`}>Navigasi Rute Google Maps</a>
+            <a className="btn ol block" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`}>Buka di OpenStreetMap</a>
+          </div>
+        </div>
+      </section>
+
+      {!adminPreview && <section className="sec">
         <div className="sec-h"><div><div className="eyebrow">Etalase UMKM</div><h2>Produk dari {store.storeName}</h2></div></div>
         {products.length
           ? <div className="grid4">{products.map((product) => <ProductCard key={product.id} p={product} onAdd={(_, message) => show(message || 'Ditambahkan ke keranjang')} />)}</div>
           : <p className="mu">Toko ini belum memiliki produk.</p>}
-      </section>
+      </section>}
       <Toast msg={toast} />
     </main>
   )
