@@ -14,7 +14,7 @@ export default function Profile() {
     <div className="wrap page">
       <div className="crumb"><Link to="/">Beranda</Link>/<Link to="/profil-umkm">Profil UMKM</Link>/<b>{STORE.name}</b></div>
       <div className="prof">
-        <div className="ph">C&amp;S</div>
+        <div className="ph"><img src="/images/umkm-bu-siti-profile.jpg" alt="Bu Siti bersama produk UMKM lokal di stan pameran" /></div>
         <div>
           <div style={{ display: 'flex', gap: 8 }}><span className="pill y">UMKM</span><span className="pill g">Terverifikasi BUMDes</span></div>
           <h1 style={{ fontSize: 36, margin: '8px 0 4px' }}>{STORE.name}</h1>

@@ -1,37 +1,17 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../store.jsx'
-import { request } from '../api.js'
 import { CATEGORIES, STORE } from '../data.js'
 import { ProductCard, MapEmbed, Toast, useToast } from '../components/ui.jsx'
 
 export default function Home() {
-  const { products, user } = useStore()
+  const { products } = useStore()
   const nav = useNavigate()
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('')
   const [filter, setFilter] = useState('Semua')
   const [toast, show] = useToast()
-  const [storeCoverImage, setStoreCoverImage] = useState('')
-  const [storeCoverError, setStoreCoverError] = useState('')
-  const featuredSellerId = products.find((product) => product.name === 'Keripik Singkong Renyah Gurih Bu Siti 250g')?.sellerId ||
-    (user?.role === 'seller' && user.storeName === STORE.name ? user.id : null)
-
-  useEffect(() => {
-    if (!featuredSellerId) return
-    let active = true
-    request(`/stores/${encodeURIComponent(featuredSellerId)}`)
-      .then(({ store }) => {
-        if (!active) return
-        setStoreCoverImage(store.storeSettings?.coverImage || '')
-        setStoreCoverError('')
-      })
-      .catch(() => {
-        if (active) setStoreCoverError('Foto sampul toko tidak dapat dimuat.')
-      })
-    return () => { active = false }
-  }, [featuredSellerId])
 
   const list = products
     .filter((p) =>
@@ -134,8 +114,7 @@ export default function Home() {
         <div className="eyebrow" style={{ marginBottom: 6 }}>Cerita dari Pelosok</div>
         <h2 style={{ fontSize: 24, marginBottom: 20 }}>UMKM Inspiratif Desa</h2>
         <div className="card story">
-          <img src={storeCoverImage || STORE.spotlightImage} alt={STORE.name} style={{ width: '100%', height: 220, objectFit: 'cover', borderRadius: 12 }} />
-          {storeCoverError && <p className="mu" role="status">{storeCoverError}</p>}
+          <img src="/images/umkm-bu-siti-profile.jpg" alt="Bu Siti bersama produk UMKM lokal di stan pameran" style={{ width: '100%', height: 220, objectFit: 'cover', borderRadius: 12 }} />
           <div>
             <span className="pill y">Camilan Tradisional & Kerajinan Kriya</span>
             <div className="mu" style={{ margin: '8px 0 4px', fontSize: 12 }}>{STORE.village}</div>
