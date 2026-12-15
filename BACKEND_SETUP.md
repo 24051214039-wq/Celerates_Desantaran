@@ -26,7 +26,7 @@ API berjalan pada `http://localhost:3000`, dan aplikasi web pada `http://localho
 
 ## Deploy ke Vercel
 
-Frontend dan API berjalan pada satu project Vercel. File `vercel.json` mengatur build Vite ke `dist`, fallback untuk navigasi SPA, dan fungsi Express pada `/api/*`.
+Frontend dan API berjalan pada satu project Vercel. File `vercel.json` mengatur build Vite ke `dist`, fallback untuk navigasi SPA, serta rewrite semua `/api/*` ke satu fungsi Express agar route bertingkat seperti `/api/auth/login` dapat diproses.
 
 Tambahkan `DATABASE_URL` dan `JWT_SECRET` (minimal 32 karakter acak) di **Vercel > Project Settings > Environment Variables** untuk Production dan Preview. `VITE_API_URL` tidak diperlukan untuk deployment satu domain karena aplikasi menggunakan `/api` secara default. `CLIENT_ORIGIN` hanya diperlukan bila frontend di-host di domain berbeda dari API.
 
