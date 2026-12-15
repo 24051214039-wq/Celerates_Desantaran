@@ -10,13 +10,26 @@ export default function Catalog() {
   const [q, setQ] = useState(sp.get('q') || '')
   const [cat, setCat] = useState(sp.get('cat') || '')
   const [type, setType] = useState('Semua')
-  const [min, setMin] = useState('')
-  const [max, setMax] = useState('')
+  const priceBounds = useMemo(() => {
+    const prices = products.map((p) => Number(p.price) || 0)
+    const highest = prices.length ? Math.max(...prices) : 0
+    return { min: 0, max: Math.max(100000, Math.ceil(highest / 1000) * 1000) }
+  }, [products])
+  const [min, setMin] = useState(priceBounds.min)
+  const [max, setMax] = useState(priceBounds.max)
   const [sort, setSort] = useState('Terlaris')
   const [applied, setApplied] = useState({ min: '', max: '' })
   const [toast, show] = useToast()
 
   React.useEffect(() => { setQ(sp.get('q') || ''); setCat(sp.get('cat') || '') }, [sp])
+
+  React.useEffect(() => {
+    setMin((value) => Math.min(Number(value) || priceBounds.min, priceBounds.max))
+    setMax((value) => {
+      const next = Number(value) || priceBounds.max
+      return Math.max(priceBounds.min, Math.min(next, priceBounds.max))
+    })
+  }, [priceBounds.min, priceBounds.max])
 
   const list = useMemo(() => {
     let r = products.filter((p) =>
@@ -33,7 +46,21 @@ export default function Catalog() {
   }, [products, q, cat, type, applied, sort])
 
   const count = (c) => products.filter((p) => !c || p.category === c).length
-  const reset = () => { setQ(''); setCat(''); setType('Semua'); setMin(''); setMax(''); setApplied({ min: '', max: '' }) }
+  const reset = () => { setQ(''); setCat(''); setType('Semua'); setMin(priceBounds.min); setMax(priceBounds.max); setApplied({ min: '', max: '' }) }
+
+  const setMinimum = (value) => {
+    const next = Math.min(Number(value), max)
+    setMin(next)
+  }
+
+  const setMaximum = (value) => {
+    const next = Math.max(Number(value), min)
+    setMax(next)
+  }
+
+  const formatPrice = (value) => 'Rp ' + Number(value).toLocaleString('id-ID')
+  const selectedMinPercent = ((min - priceBounds.min) / (priceBounds.max - priceBounds.min)) * 100
+  const selectedMaxPercent = ((max - priceBounds.min) / (priceBounds.max - priceBounds.min)) * 100
 
   return (
     <div className="wrap page">
@@ -58,9 +85,39 @@ export default function Catalog() {
             ))}
           </div>
           <h4>Rentang harga (Rp)</h4>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input className="inp" type="number" placeholder="Min" value={min} onChange={(e) => setMin(e.target.value)} />-
-            <input className="inp" type="number" placeholder="Maks" value={max} onChange={(e) => setMax(e.target.value)} />
+          <div className="price-range">
+            <div
+              className="price-range-track"
+              style={{
+                '--range-start': `${selectedMinPercent}%`,
+                '--range-end': `${selectedMaxPercent}%`,
+              }}
+            >
+              <input
+                className="price-range-input"
+                type="range"
+                aria-label="Harga minimum"
+                min={priceBounds.min}
+                max={priceBounds.max}
+                step={1000}
+                value={min}
+                onChange={(e) => setMinimum(e.target.value)}
+              />
+              <input
+                className="price-range-input"
+                type="range"
+                aria-label="Harga maksimum"
+                min={priceBounds.min}
+                max={priceBounds.max}
+                step={1000}
+                value={max}
+                onChange={(e) => setMaximum(e.target.value)}
+              />
+            </div>
+            <div className="price-range-values">
+              <span>{formatPrice(min)}</span>
+              <span>{formatPrice(max)}</span>
+            </div>
           </div>
           <button className="btn dk block" style={{ marginTop: 16 }} onClick={() => setApplied({ min, max })}>Terapkan Filter</button>
         </aside>
