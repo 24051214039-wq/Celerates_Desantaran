@@ -1,17 +1,37 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../store.jsx'
+import { request } from '../api.js'
 import { CATEGORIES, STORE } from '../data.js'
 import { ProductCard, MapEmbed, Toast, useToast } from '../components/ui.jsx'
 
 export default function Home() {
-  const { products } = useStore()
+  const { products, user } = useStore()
   const nav = useNavigate()
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('')
   const [filter, setFilter] = useState('Semua')
   const [toast, show] = useToast()
+  const [storeCoverImage, setStoreCoverImage] = useState('')
+  const [storeCoverError, setStoreCoverError] = useState('')
+  const featuredSellerId = products.find((product) => product.name === 'Keripik Singkong Renyah Gurih Bu Siti 250g')?.sellerId ||
+    (user?.role === 'seller' && user.storeName === STORE.name ? user.id : null)
+
+  useEffect(() => {
+    if (!featuredSellerId) return
+    let active = true
+    request(`/stores/${encodeURIComponent(featuredSellerId)}`)
+      .then(({ store }) => {
+        if (!active) return
+        setStoreCoverImage(store.storeSettings?.coverImage || '')
+        setStoreCoverError('')
+      })
+      .catch(() => {
+        if (active) setStoreCoverError('Foto sampul toko tidak dapat dimuat.')
+      })
+    return () => { active = false }
+  }, [featuredSellerId])
 
   const list = products
     .filter((p) =>
@@ -49,8 +69,8 @@ export default function Home() {
         </div>
         <div className="hero-art">
           <img
-            src="https://images.unsplash.com/photo-1608686207856-001b95cf60ca?auto=format&fit=crop&w=900&q=85"
-            alt="Produk makanan dan kerajinan khas desa"
+            src="/images/produk_UMKM_lokal_NTB.jpg"
+            alt="Beragam produk UMKM lokal dan kerajinan anyaman"
             onError={(event) => { event.currentTarget.src = '/images/umkm-produksi-keripik.jpeg' }}
           />
           <div className="hero-note">
@@ -58,27 +78,30 @@ export default function Home() {
             <strong>8 pilihan UMKM</strong>
           </div>
         </div>
-        <div className="trust" aria-label="Keunggulan layanan">
-          <h2 className="trust-heading">Belanja Produk Desa dengan Nyaman</h2>
-          <div className="trust-gallery" aria-label="Produk UMKM Desa Kebonagung">
-            <img src="/images/umkm-produksi-keripik.jpeg" alt="Pengusaha UMKM sedang mengolah keripik" />
-            <img src="/images/umkm-pengrajin-sepatu.jpg" alt="Pengrajin sepatu membuat produk secara manual" />
-          </div>
-          <div className="trust-benefits">
-            <div className="trust-item">
-              <span className="trust-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4c-8 0-14 4-14 11a5 5 0 0 0 5 5c7 0 9-6 9-16Z" /><path d="M4 20c3-5 7-8 12-11" /></svg></span>
-              <div className="trust-copy"><b>Produk hasil usaha warga</b><span>Camilan dan kriya dibuat oleh UMKM lokal.</span></div>
-            </div>
-            <div className="trust-item">
-              <span className="trust-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Z" /><path d="m3 7 9 4 9-4M12 11v10M7.5 5l9 4" /></svg></span>
-              <div className="trust-copy"><b>Dikemas dengan aman</b><span>Pesanan disiapkan rapi sebelum dikirim.</span></div>
-            </div>
-            <div className="trust-item">
-              <span className="trust-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h11v11h3l3 3v4h-6" /><circle cx="7.5" cy="18.5" r="1.5" /><circle cx="17.5" cy="18.5" r="1.5" /></svg></span>
-              <div className="trust-copy"><b>Bisa dikirim lintas kota</b><span>Pilih produk favorit dan kirim ke alamat tujuan.</span></div>
+        <div className="trust">
+          <div className="trust-collage" aria-label="Kegiatan UMKM Desa Kebonagung">
+            <img className="trust-photo trust-photo-primary" src="/images/umkm-produksi-keripik.jpeg" alt="Warga mengolah keripik tradisional" />
+            <img className="trust-photo trust-photo-secondary" src="/images/umkm-pengrajin-sepatu.jpg" alt="Pengrajin membuat produk secara manual" />
+            <img className="trust-photo trust-photo-tertiary" src="/images/umkm-pengrajin-anyaman.jpg" alt="Perajin membuat kerajinan anyaman" />
+            <div className="trust-stamp" aria-label="Mendukung UMKM lokal">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-8 0-14 4-14 11a5 5 0 0 0 5 5c7 0 9-6 9-16Z" /><path d="M4 20c3-5 7-8 12-11" /></svg>
+              <b>UMKM<br />LOKAL</b>
             </div>
           </div>
-          <img className="trust-feature-photo trust-feature-photo-weaving" src="/images/umkm-pengrajin-anyaman.jpg" alt="Kelompok pengrajin sedang membuat kerajinan anyaman" />
+          <div className="trust-copy">
+            <span className="eyebrow trust-eyebrow">Dari warga, untuk semua</span>
+            <h2 className="trust-heading">Belanja Produk Desa dengan Nyaman</h2>
+            <p className="trust-description">Temukan camilan tradisional dan karya kriya buatan UMKM lokal. Setiap pilihan membawa cerita, keterampilan, dan semangat dari desa.</p>
+            <ul className="trust-benefits">
+              <li>Camilan tradisional desa</li>
+              <li>Kriya buatan warga</li>
+              <li>Produk dari UMKM lokal</li>
+              <li>Pilihan langsung dari produsen</li>
+              <li>Dikemas rapi dan aman</li>
+              <li>Dikirim ke berbagai kota</li>
+            </ul>
+            <Link to="/katalog" className="btn pri trust-cta">Jelajahi Katalog</Link>
+          </div>
         </div>
       </section>
 
@@ -111,7 +134,8 @@ export default function Home() {
         <div className="eyebrow" style={{ marginBottom: 6 }}>Cerita dari Pelosok</div>
         <h2 style={{ fontSize: 24, marginBottom: 20 }}>UMKM Inspiratif Desa</h2>
         <div className="card story">
-          <img src={STORE.spotlightImage} alt={STORE.name} style={{ width: '100%', height: 220, objectFit: 'cover', borderRadius: 12 }} />
+          <img src={storeCoverImage || STORE.spotlightImage} alt={STORE.name} style={{ width: '100%', height: 220, objectFit: 'cover', borderRadius: 12 }} />
+          {storeCoverError && <p className="mu" role="status">{storeCoverError}</p>}
           <div>
             <span className="pill y">Camilan Tradisional & Kerajinan Kriya</span>
             <div className="mu" style={{ margin: '8px 0 4px', fontSize: 12 }}>{STORE.village}</div>

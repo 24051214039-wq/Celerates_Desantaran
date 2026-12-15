@@ -64,8 +64,8 @@ export function Register() {
     nav(role === 'seller' ? '/admin' : '/')
   }
   return (
-    <div className="wrap page">
-      <div className="authwrap" style={{ maxWidth: 620 }}>
+    <div className={`wrap page${role === 'seller' ? ' seller-registration-page' : ''}`}>
+      <div className="authwrap register-authwrap">
         <h1>Pendaftaran Akun Desantara</h1>
         <p className="mu">Gabung bersama ekosistem digitalisasi UMKM desa</p>
         <form className="card authform" onSubmit={submit}>

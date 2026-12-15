@@ -4,7 +4,7 @@ import { useStore } from '../store.jsx'
 import { STORE, CATEGORIES, TYPES, UNITS, rupiah } from '../data.js'
 import { CartProductImage, ProductImage, Toast, useToast } from '../components/ui.jsx'
 
-const NEXT = { Diterima: ['Dikemas', 'Tandai dikemas'], Dikemas: ['Dikirim', 'Tandai dikirim'], Dikirim: ['Selesai', 'Tandai selesai'] }
+const NEXT = { Diterima: ['Dikemas', 'Dikemas'], Dikemas: ['Dikirim', 'Dikirim'], Dikirim: ['Selesai', 'Selesai'] }
 const statusPill = { Diterima: 's', Dikemas: 'b', Dikirim: 'y', Selesai: 'g' }
 const ORDER_STEPS = ['Diterima', 'Dikemas', 'Dikirim', 'Selesai']
 const ORDER_STEP_LABELS = {
@@ -39,6 +39,8 @@ function AdminIcon({ name }) {
       {name === 'star' && <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" />}
       {name === 'arrow' && <><path d="M5 12h14M13 6l6 6-6 6" /></>}
       {name === 'back' && <><path d="m14 18-6-6 6-6" /><path d="M8 12h12" /></>}
+      {name === 'detail' && <><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.5" /></>}
+      {name === 'delete' && <><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 13h11l1-13M9 7V4h6v3" /></>}
     </svg>
   )
 }
@@ -287,7 +289,7 @@ export default function Admin() {
     }
   }
 
-  const renderOrders = (items) => (
+  const renderOrders = (items, showDetail = true) => (
     <div className="admin-table-wrap">
       <table className="admin-table">
         <thead><tr><th>Pesanan</th><th>Pembeli & Produk</th><th>Total</th><th>Status</th><th className="admin-action-cell">Aksi</th></tr></thead>
@@ -300,9 +302,9 @@ export default function Admin() {
               <td><b>{rupiah(o.total)}</b></td>
               <td><span className={'pill ' + statusPill[o.status]}>{ORDER_STATUS_LABEL[o.status] || o.status}</span></td>
               <td className="admin-action-cell">
-                <button className="btn ol sm admin-order-detail-button" onClick={() => setSelectedOrderId(o.id)}>Detail</button>
                 {NEXT[o.status] && <button className="btn dk sm" onClick={() => advance(o)}>{NEXT[o.status][1]}</button>}
-                <button className="admin-delete-order" title="Hapus pesanan" onClick={() => confirm(`Hapus pesanan #${o.id}?`) && deleteOrder(o.id)}>Hapus</button>
+                {showDetail && <button className="btn ol sm admin-order-detail-button admin-icon-button" aria-label="Detail pesanan" title="Detail pesanan" onClick={() => setSelectedOrderId(o.id)}><AdminIcon name="detail" /></button>}
+                <button className="admin-delete-order admin-icon-button" aria-label="Hapus pesanan" title="Hapus pesanan" onClick={() => confirm(`Hapus pesanan #${o.id}?`) && deleteOrder(o.id)}><AdminIcon name="delete" /></button>
               </td>
             </tr>
           ))}
@@ -462,7 +464,7 @@ export default function Admin() {
 
               <section className="admin-panel admin-recent">
                 <div className="admin-panel-heading"><div><h2>Pesanan Terbaru</h2><p>Pesanan yang membutuhkan konfirmasi dan pengiriman segera.</p></div><button className="admin-text-button" onClick={() => setTab('orders')}>Lihat Semua <AdminIcon name="arrow" /></button></div>
-                {renderOrders(recentOrders)}
+                {renderOrders(recentOrders, false)}
               </section>
 
               <div className="admin-bottom-grid">

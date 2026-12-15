@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useStore } from '../store.jsx'
-import { STORE, rupiah } from '../data.js'
+import { getProductImage, STORE, rupiah } from '../data.js'
 
 export function Logo() {
   return (
@@ -14,7 +14,8 @@ export function Logo() {
 
 export function ProductImage({ p, className = 'pimg', children }) {
   const [bad, setBad] = useState(false)
-  const src = p.image && !bad ? p.image : null
+  const image = getProductImage(p)
+  const src = image && !bad ? image : null
   return (
     <div className={className} style={{ background: p.color || '#e2e8f0' }}>
       {!src && <span className="image-empty">Foto produk</span>}
