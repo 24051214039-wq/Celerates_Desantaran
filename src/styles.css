@@ -1217,7 +1217,7 @@ h1,h2,h3,.hero h1{
   .seller-storefront-preview .seller-preview-back{margin-bottom:15px}
 }
 
-.account-page{max-width:1280px;padding-top:26px;color:#26382d}
+.account-page{max-width:1240px;padding-top:26px;color:#26382d}
 .account-page .crumb{align-items:center;margin-bottom:20px;font-size:12px}
 .account-page .crumb a:hover{color:#315f43}
 .account-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
